@@ -40,6 +40,7 @@
         <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
         <span data-i18n="install"></span>
       </button>
+      <div id="userButton" class="user-button" hidden></div>
       <button class="iconbtn" id="historyBtn" type="button" data-i18n-label="projects">
         <svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2.5h6a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
       </button>
@@ -98,6 +99,15 @@
       </div>
     </section>
   </main>
+
+  <div id="authGate" class="auth-gate" hidden>
+    <img src="./icon-192.png" alt="" width="84" height="84">
+    <h2 data-i18n="authTitle"></h2>
+    <p class="muted" data-i18n="authText"></p>
+    <div id="authBox"></div>
+    <p class="status" id="authStatus" role="status"></p>
+    <button class="pill primary" type="button" id="authRetry" data-i18n="authRetry" hidden></button>
+  </div>
 
   <aside class="drawer" id="drawer" hidden>
     <div class="backdrop" data-close></div>

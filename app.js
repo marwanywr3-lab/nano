@@ -15,7 +15,9 @@ const CONFIG = {
   retryDelays: [5000, 10000, 15000],
   historyMessages: 12,
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
-  serverUrl: 'https://nona-server.barboodmarwan.workers.dev'
+  serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
+  // Clerk publishable key (public by design). Signing in is required when it is set.
+  clerkKey: 'pk_test_b3Blbi1nb2xkZmlzaC0yNDEwLmNsZXJrLmFjY291bnRzLmRldiQ'
 };
 
 /* ============ Translations ============ */
@@ -103,8 +105,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -121,7 +123,7 @@ const store = {
 
 const state = {
   lang: null, theme: null,
-  projects: [], currentId: null, view: 'chat',
+  projects: [], currentId: null, view: 'chat', user: null,
   device: 'mobile',
   abort: null,
   installEvent: null,
@@ -181,7 +183,7 @@ async function sha256(text) {
 
 /* ============ API key & quota ============ */
 const getKey = () => store.get('apiKey', '');
-const getKeyId = () => store.get('keyId', 'none');
+const getKeyId = () => (state.user ? state.user : store.get('keyId', 'none'));
 const isUnlimited = () => !CONFIG.limitEnabled;
 
 async function saveKey(key) {
@@ -337,13 +339,16 @@ const hasAccess = () => usesServer() || !!getKey();
 
 async function serverCall(path, code, options = {}) {
   let res;
-  try { res = await fetch(CONFIG.serverUrl + path, { ...options, headers: { 'Content-Type': 'application/json', 'x-nona-code': code } }); }
+  const headers = { 'Content-Type': 'application/json', 'x-nona-code': code };
+  const token = window.Clerk && window.Clerk.session ? await window.Clerk.session.getToken() : null;
+  if (token) headers.Authorization = 'Bearer ' + token;
+  try { res = await fetch(CONFIG.serverUrl + path, { ...options, headers }); }
   catch (err) { if (err.name === 'AbortError') throw err; throw new EngineError('errNet'); }
   const data = await res.json().catch(() => ({}));
   if (res.ok) return data;
   // the code box only appears if the server asks for one
   if (data.error === 'code') { store.set('needCode', true); $('codeBox').hidden = false; }
-  const known = { code: 'errCode', no_key: 'errNoKey', daily_limit: 'errDaily' }[data.error];
+  const known = { code: 'errCode', login: 'errLogin', no_key: 'errNoKey', daily_limit: 'errDaily' }[data.error];
   const error = new EngineError(known || (res.status === 429 || res.status === 503 ? 'errRate' : 'errServer'));
   if (!known) error.detail = `${res.status}${data.kind ? ' ' + String(data.kind).replace(/[^a-z_]/g, '') : ''}`;
   throw error;
@@ -596,7 +601,52 @@ async function exportZip(p) {
 
 /* ============ Projects ============ */
 const current = () => state.projects.find((p) => p.id === state.currentId) || null;
-const saveProjects = () => store.set('projects', state.projects);
+/* Each account keeps its own copy on the device; the server merges the copies of all its devices. */
+const projectsKey = () => (state.user ? 'projects.' + state.user : 'projects');
+const fingerprint = (p) => JSON.stringify({ ...p, updated: 0 });
+const seen = new Map();
+let syncTimer;
+function saveProjects() {
+  for (const p of state.projects) {
+    const print = fingerprint(p);
+    if (seen.get(p.id) !== print) { p.updated = Date.now(); seen.set(p.id, print); }
+  }
+  store.set(projectsKey(), state.projects);
+  scheduleSync();
+}
+function scheduleSync(delay = 2500) {
+  if (!state.user) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, delay);
+}
+async function syncNow() {
+  const user = state.user;
+  if (!user) return;
+  if (state.abort) { scheduleSync(); return; }
+  const gone = store.get('deleted.' + user, {});
+  try {
+    const out = await serverCall('/sync', store.get('code', ''), { method: 'POST', body: JSON.stringify({ projects: state.projects, deleted: gone }) });
+    if (state.user !== user || state.abort) return;
+    let changed = false;
+    for (const theirs of out.projects) {
+      const mine = state.projects.find((p) => p.id === theirs.id);
+      if (!mine) { state.projects.push(theirs); changed = true; }
+      else if ((theirs.updated || 0) > (mine.updated || 0)) { Object.assign(mine, theirs); changed = true; }
+    }
+    const before = state.projects.length;
+    state.projects = state.projects.filter((p) => !out.deleted[p.id]);
+    if (before !== state.projects.length) changed = true;
+    store.set('deleted.' + user, out.deleted);
+    if (!changed) return;
+    state.projects.sort((a, b) => b.created - a.created);
+    state.projects.forEach((p) => seen.set(p.id, fingerprint(p)));
+    store.set(projectsKey(), state.projects);
+    if (state.currentId && !current()) state.currentId = null;
+    refresh();
+  } catch (err) {
+    console.warn('sync', err);
+  }
+}
 
 /** Converts projects saved by the earlier staged version. */
 function migrate(p) {
@@ -605,7 +655,7 @@ function migrate(p) {
     messages: [{ role: 'user', text: p.idea || p.title }, ...(p.site ? [{ role: 'ai', text: '', built: true }] : [])],
     app: p.site ? { html: p.site.html, prev: null } : null };
 }
-const loadProjects = () => store.get('projects', []).map(migrate);
+const loadProjects = () => store.get(projectsKey(), []).map(migrate);
 
 function openProject(id) {
   state.currentId = id;
@@ -798,6 +848,71 @@ function initPickers() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePickers(); });
 }
 
+/* ============ Account (Clerk) ============ */
+function loadScript(src, attrs = {}) {
+  return new Promise((resolve, reject) => {
+    const el = h('script', { src, crossorigin: 'anonymous', ...attrs });
+    el.async = false;
+    el.addEventListener('load', resolve);
+    el.addEventListener('error', () => { el.remove(); reject(new Error('load ' + src)); });
+    document.head.append(el);
+  });
+}
+
+function useAccount(id) {
+  state.user = id;
+  // Projects made before signing in move into the first account that signs in on this device.
+  const early = store.get('projects', []);
+  if (early.length) {
+    const mine = store.get(projectsKey(), []);
+    store.set(projectsKey(), [...mine, ...early.filter((p) => !mine.some((m) => m.id === p.id))]);
+    store.del('projects');
+  }
+  state.projects = loadProjects();
+  seen.clear();
+  state.projects.forEach((p) => seen.set(p.id, fingerprint(p)));
+  state.currentId = null;
+  $('authGate').hidden = true;
+  document.body.classList.remove('locked');
+  refresh();
+  syncNow();
+}
+
+async function startAccount() {
+  if (!CONFIG.clerkKey) return;
+  const status = $('authStatus');
+  $('authGate').hidden = false;
+  document.body.classList.add('locked');
+  status.textContent = t('authLoading');
+  $('authRetry').hidden = true;
+  try {
+    const host = atob(CONFIG.clerkKey.split('_')[2]).slice(0, -1);
+    if (!window.Clerk) {
+      await loadScript(`https://${host}/npm/@clerk/ui@1/dist/ui.browser.js`);
+      await loadScript(`https://${host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, { 'data-clerk-publishable-key': CONFIG.clerkKey });
+    }
+    const clerk = window.Clerk;
+    await clerk.load(window.__internal_ClerkUICtor ? { ui: { ClerkUI: window.__internal_ClerkUICtor } } : {});
+    status.textContent = '';
+    const enter = () => {
+      useAccount(clerk.user.id);
+      $('userButton').hidden = false;
+      clerk.mountUserButton($('userButton'));
+    };
+    if (clerk.user) enter();
+    else clerk.mountSignIn($('authBox'), { withSignUp: true, forceRedirectUrl: location.origin + '/', signUpForceRedirectUrl: location.origin + '/' });
+    clerk.addListener(({ user }) => {
+      if (user && !state.user) { clerk.unmountSignIn($('authBox')); enter(); }
+      else if (user === null && state.user) location.reload();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(300); });
+  } catch (err) {
+    console.error(err);
+    status.textContent = t('authFail');
+    $('authRetry').hidden = false;
+  }
+}
+
 /* ============ Dialogs ============ */
 let askDone = null;
 function ask({ title, value, ok }) {
@@ -826,6 +941,7 @@ async function renameProject(p) {
 async function deleteProject(p) {
   if (!(await ask({ title: fill(t('deleteTitle'), { n: p.title }), ok: t('remove') }))) return;
   if (state.busyId === p.id) state.abort?.abort();
+  if (state.user) store.set('deleted.' + state.user, { ...store.get('deleted.' + state.user, {}), [p.id]: Date.now() });
   state.projects = state.projects.filter((x) => x.id !== p.id);
   store.del('appdata.' + p.id);
   if (state.currentId === p.id) state.currentId = null;
@@ -894,6 +1010,7 @@ function bind() {
   $('renameBtn').addEventListener('click', () => renameProject(current()));
   $('stopBtn').addEventListener('click', () => state.abort?.abort());
   initPickers();
+  $('authRetry').addEventListener('click', startAccount);
   $('composer').addEventListener('submit', (e) => {
     e.preventDefault();
     const p = current();
@@ -1033,6 +1150,7 @@ function init() {
   bind();
   $('installBtn').hidden = isStandalone();
   refresh();
+  startAccount();
   setInterval(tick, 1000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('sw', err));

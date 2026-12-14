@@ -46,6 +46,12 @@ The compressed app lives inside the link itself, so nothing is uploaded or store
 Engines: nona saver = Google models, nona pro = Claude Haiku 5.5, nona max = Claude Sonnet 5.5 (locked for now).
 Without `ACCESS_CODE`, anyone who finds the site can spend your credit: bind `USAGE` for the daily cap and turn off auto-reload.
 
+## Accounts and sync
+
+Signing in (Clerk: email code, password, username, Google) is required when `CONFIG.clerkKey` is set.
+The server verifies the session token against `ISSUER` in `server/worker.js` and stores each account's
+projects in the `USAGE` KV namespace. Set `clerkKey` to `''` to turn accounts off.
+
 ## Install as an app
 
 - **Android / desktop (Chrome, Edge):** press **Install App** in the header.

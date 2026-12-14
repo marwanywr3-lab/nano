@@ -8,6 +8,7 @@
  * Optional: a KV namespace bound as USAGE, plus DAILY_LIMIT (requests per day, default 30).
  */
 const ORIGINS = ['https://nano.marwanbarbood.com'];
+const ISSUER = 'https://open-goldfish-2410.clerk.accounts.dev'; // Clerk: who signs the session tokens
 const GOOGLE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'claude-sonnet-5-5' to open it
 const RESERVED = ['index', 'app', 's', 'sw', '404', 'style', 'manifest', 'server', 'icon', 'readme', 'nona', 'api', 'admin', 'login'];
@@ -17,7 +18,7 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
-      'Access-Control-Allow-Headers': 'Content-Type, x-nona-code',
+      'Access-Control-Allow-Headers': 'Content-Type, x-nona-code, Authorization',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       Vary: 'Origin'
     };
@@ -34,6 +35,10 @@ export default {
     if (env.ACCESS_CODE && !(await same(request.headers.get('x-nona-code') || '', env.ACCESS_CODE))) return reply(401, { error: 'code' });
 
     if (request.method === 'GET' && path === '/status') return reply(200, { google: !!env.GOOGLE_API_KEY, claude: !!env.CLAUDE_API_KEY });
+    // Everything below needs a signed-in account.
+    const user = await signedIn(request, env);
+    if (!user) return reply(401, { error: 'login' });
+    if (request.method === 'POST' && path === '/sync') return sync(request, env, user, reply);
     if (request.method === 'POST' && path === '/publish') return publish(request, env, reply);
     if (request.method !== 'POST' || path !== '/chat') return reply(404, { error: 'not_found' });
 
@@ -104,6 +109,57 @@ async function publish(request, env, reply) {
   await env.USAGE.put('app:' + final, JSON.stringify({ html, token: secret }));
   await env.USAGE.put(day, String(count + 1), { expirationTtl: 172800 });
   return reply(200, { slug: final, token: secret });
+}
+
+const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+let keys = [];
+
+/** Checks the Clerk session token (RS256) and returns the user id, or null. */
+async function signedIn(request, env) {
+  try {
+    const issuer = env.CLERK_ISSUER || ISSUER;
+    const [head, body, signature] = (request.headers.get('Authorization') || '').replace('Bearer ', '').split('.');
+    const { kid, alg } = JSON.parse(new TextDecoder().decode(b64(head)));
+    if (alg !== 'RS256') return null;
+    let jwk = keys.find((k) => k.kid === kid);
+    if (!jwk) {
+      keys = (await (await fetch(issuer + '/.well-known/jwks.json')).json()).keys;
+      jwk = keys.find((k) => k.kid === kid);
+    }
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(signature), new TextEncoder().encode(head + '.' + body));
+    const claims = JSON.parse(new TextDecoder().decode(b64(body)));
+    const now = Date.now() / 1000;
+    if (!good || claims.iss !== issuer || !(claims.exp > now - 10) || claims.nbf > now + 10) return null;
+    if (claims.azp && !ORIGINS.includes(claims.azp)) return null;
+    return claims.sub || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Merges the device's projects with the account's copy: the newest version of each wins, deletions stick. */
+async function sync(request, env, user, reply) {
+  if (!env.USAGE) return reply(503, { error: 'no_storage' });
+  let input;
+  try {
+    const raw = await request.text();
+    if (raw.length > 8000000) return reply(413, { error: 'too_big' });
+    input = JSON.parse(raw);
+  } catch { return reply(400, { error: 'bad_request' }); }
+  const stored = await env.USAGE.get('u:' + user);
+  const saved = stored ? JSON.parse(stored) : { projects: [], deleted: {} };
+  const deleted = { ...saved.deleted, ...(input.deleted || {}) };
+  const byId = new Map();
+  for (const p of [...saved.projects, ...(Array.isArray(input.projects) ? input.projects : [])]) {
+    if (!p || typeof p.id !== 'string' || deleted[p.id]) continue;
+    const old = byId.get(p.id);
+    if (!old || (p.updated || 0) >= (old.updated || 0)) byId.set(p.id, p);
+  }
+  const projects = [...byId.values()].sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 100);
+  const next = JSON.stringify({ projects, deleted });
+  if (next !== stored) await env.USAGE.put('u:' + user, next);
+  return reply(200, { projects, deleted });
 }
 
 /** Compares hashes so the check takes the same time for every guess. */

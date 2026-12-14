@@ -270,6 +270,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 .picker-menu button:disabled { opacity: .5; cursor: not-allowed; }
 .picker-menu button:not(:disabled):hover, .picker-menu button[aria-checked="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
 
+/* ---------- Sign in ---------- */
+body.locked { overflow: hidden; }
+.auth-gate { position: fixed; inset: 0; z-index: 60; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .35rem; padding: 1.5rem 1rem; text-align: center; background: var(--solid); animation: fade .3s ease; }
+.auth-gate h2 { margin: .3rem 0 0; }
+.auth-gate p { margin: 0 0 .5rem; }
+#authBox { display: flex; justify-content: center; max-width: 100%; }
+.user-button { display: grid; place-items: center; min-width: 40px; }
+
 /* ---------- Motion ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes fade { from { opacity: 0; } }
