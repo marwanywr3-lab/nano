@@ -278,9 +278,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 .agree a { color: inherit; font-weight: 700; }
 .consent button:disabled { opacity: .45; cursor: default; }
 .auth-legal { margin: 0; max-width: 22rem; font-size: .8rem; color: #5b6b85; }
-.site-foot { text-align: center; padding: .6rem 1rem 1rem; font-size: .8rem; color: #5b6b85; }
-.site-foot p { margin: 0; }
-.site-foot a { color: #16233a; font-weight: 600; }
+.site-foot { display: flex; justify-content: center; padding: 0 1rem 1rem; }
+.site-foot p { margin: 0; padding: .5rem 1rem; border-radius: 999px; background: rgba(15, 23, 42, .7); color: #f1f5f9; font-size: .8rem; }
+.site-foot a { color: #ffffff; font-weight: 700; }
 .auth-legal a { color: #16233a; font-weight: 600; }
 
 /* ---------- Floating notice ---------- */
