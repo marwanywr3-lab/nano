@@ -15,7 +15,7 @@ const CONFIG = {
   appsUrl: 'https://nano-apps.marwanbarbood.com/',
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
-  historyMessages: 12,
+  historyMessages: 19,
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
   serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
   // Clerk publishable key (public by design). Signing in is required when it is set.
@@ -427,6 +427,7 @@ const SYSTEM = `You are nona, a friendly general-purpose AI chat assistant. You 
 How to behave:
 - Talk like a normal chat assistant. Reply in the language and dialect of the user's last message.
 - Most messages are ordinary conversation: chatting, jokes, questions about any subject, studying, translation, writing, ideas, plans or advice. Answer them fully and naturally, as a chatbot would, in text only. Do not steer the talk back to apps and do NOT write any app code.
+- Remember the whole conversation and read each message as a continuation of it: "it", "that" or "the second one" refer to what was just said.
 - An app built earlier in the conversation does not make later messages edit requests. Change it only when the latest message clearly asks for a change. A question about the app is answered in words.
 - Build or change an app only when the user asks for it. If the request is too vague to build the right thing, ask one short question instead of guessing.
 - Build exactly what the user described. Their words are the specification. Do not add pages, sections or features they did not ask for. Never turn an idea into a store, a marketing landing page, pricing plans, FAQ, testimonials or a contact form unless they explicitly ask for that.
@@ -454,15 +455,22 @@ function splitReply(text) {
   return { reply: rest, html };
 }
 
-/** Recent messages, with the current app code attached to the newest one. */
+/**
+ * Recent messages. The app code sits in the reply that built it, not on top of the newest message,
+ * so the conversation reads in order and the latest words are only what the person typed.
+ */
 function buildContents(p) {
   let recent = p.messages.slice(-CONFIG.historyMessages);
   while (recent.length && recent[0].role !== 'user') recent = recent.slice(1);
-  return recent.map((m, i) => {
-    let text = m.text || (m.built ? '(app updated)' : '');
-    if (i === recent.length - 1 && p.app) text = `[Background only, not a request: the code of the app built earlier in this chat.]\n\`\`\`html\n${p.app.html}\n\`\`\`\n\nMy message:\n${text}`;
-    return { role: m.role === 'ai' ? 'model' : 'user', parts: [{ text }] };
-  });
+  const texts = recent.map((m) => m.text || (m.built ? '(app updated)' : ''));
+  if (p.app) {
+    const code = `\`\`\`html\n${p.app.html}\n\`\`\``;
+    const at = recent.reduce((last, m, i) => (m.role === 'ai' && m.built ? i : last), -1);
+    if (at >= 0) texts[at] += `\n\n${code}`;
+    // The reply that built it is older than the window: keep the code at the start.
+    else texts[0] = `[Background: the code of the app built earlier in this chat.]\n${code}\n\n${texts[0]}`;
+  }
+  return recent.map((m, i) => ({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: texts[i] }] }));
 }
 
 const appName = (p) => (p.app && new DOMParser().parseFromString(p.app.html, 'text/html').title.trim().slice(0, 60)) || '';
