@@ -15,8 +15,8 @@ const CONFIG = {
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
   historyMessages: 12,
-  // Address of the nona server (server/worker.js). Empty = each user pastes their own key.
-  serverUrl: '',
+  // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
+  serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
   // SHA-256 of the owner passcode. To change it, see README.
   ownerHash: 'c91e839964d72aab2cdc462303117a9e9da097f545514a629bec25c716983d98'
 };
