@@ -18,7 +18,7 @@ const CONFIG = {
   historyMessages: 19,
   // An ordinary chat message costs this share of the daily limit (two make 1%). Building costs what it really uses.
   chatShare: 0.005,
-  monthlyTokens: 500000,
+  monthlyTokens: 260000,
   monthMs: 30 * 24 * 60 * 60 * 1000,
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
   serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
