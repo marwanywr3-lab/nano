@@ -1063,7 +1063,11 @@ function showAvatar(user) {
 }
 
 async function startAccount() {
-  if (!CONFIG.clerkKey) return;
+  if (!CONFIG.clerkKey) {
+    $('authGate').hidden = true;
+    document.body.classList.remove('locked');
+    return;
+  }
   const status = $('authStatus');
   $('authGate').hidden = false;
   document.body.classList.add('locked');
