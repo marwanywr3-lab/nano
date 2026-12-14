@@ -55,7 +55,7 @@ const I18N = {
     keySaved: 'تم حفظ المفتاح.', keyRemoved: 'تم حذف المفتاح.', keyEmpty: 'الصق المفتاح أولاً.', testing: 'جاري الاختبار…', testOk: 'الاتصال شغال ✓', needKey: 'أضف مفتاح nona Engine أولاً.',
     quotaTitle: 'خلصت طاقة اليوم', quotaText: 'انتظر التجديد وارجع سوِّ اللي تبي.', waitReset: 'يتجدد بعد', ownKey: 'مفتاحك الخاص', useKey: 'استخدم المفتاح', sameKey: 'هذا المفتاح استهلك حصته اليوم.',
     errKey: 'المفتاح غير صالح أو ما عنده صلاحية.', errModel: 'المحرك غير متاح لهذا المفتاح.', errRate: 'المحرك مزحوم الحين. جرّب بعد دقيقة.', errNet: 'تعذر الاتصال. تأكد من الإنترنت.', errServer: 'المحرك ما رد. جرّب مرة ثانية.', errParse: 'الرد ما وصل كامل. أعد المحاولة.', errStorage: 'مساحة التخزين ممتلئة. احذف مشروعاً قديماً.',
-    cancelled: 'تم الإلغاء.', zipFail: 'تعذر تجهيز الحزمة.',
+    cancelled: 'تم الإلغاء.',
     installTitle: 'ثبّت nona على جهازك',
     iosSteps: ['اضغط زر المشاركة ⬆️ في المتصفح', 'اختر «إضافة إلى الشاشة الرئيسية»', 'اضغط «إضافة» وبتلقى نونا مع تطبيقاتك'],
     otherSteps: ['افتح قائمة المتصفح (⋮ أو ☰)', 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', 'إذا ما ظهر الخيار، افتح الموقع من Chrome أو Edge أو Safari'],
@@ -89,7 +89,7 @@ const I18N = {
     keySaved: 'Key saved.', keyRemoved: 'Key removed.', keyEmpty: 'Paste a key first.', testing: 'Testing…', testOk: 'Connection works ✓', needKey: 'Add your nona Engine key first.',
     quotaTitle: "Today's energy is used up", quotaText: 'Wait for the reset, then carry on.', waitReset: 'Resets in', ownKey: 'Your own key', useKey: 'Use this key', sameKey: 'This key has used its quota today.',
     errKey: 'That key is invalid or not allowed.', errModel: 'The engine is not available for this key.', errRate: 'The engine is busy. Try again in a minute.', errNet: "Couldn't connect. Check your internet.", errServer: "The engine didn't answer. Try again.", errParse: 'The reply came back incomplete. Try again.', errStorage: 'Storage is full. Delete an old project.',
-    cancelled: 'Cancelled.', zipFail: "Couldn't build the bundle.",
+    cancelled: 'Cancelled.',
     installTitle: 'Install nona',
     iosSteps: ['Tap the Share button ⬆️ in your browser', 'Choose “Add to Home Screen”', 'Tap “Add” and nona joins your apps'],
     otherSteps: ['Open the browser menu (⋮ or ☰)', 'Choose “Install app” or “Add to Home screen”', "If you don't see it, open this site in Chrome, Edge or Safari"],
@@ -173,15 +173,6 @@ function toast(msg) {
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 3800);
-}
-
-function download(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: filename });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 async function sha256(text) {
@@ -717,29 +708,6 @@ async function publishSite(p) {
   }
 }
 
-async function openInNewTab(p) {
-  const win = window.open('', '_blank');
-  try {
-    const url = await makeLink(p.app.html, './s.html');
-    if (win) { win.opener = null; win.location = new URL(url, location.href).href; }
-  } catch (err) {
-    if (win) win.close();
-    toast(t(err.code === 'tooBig' ? 'tooBig' : 'publishFail'));
-  }
-}
-
-/* ============ Bundle export ============ */
-async function exportZip(p) {
-  try {
-    const zip = new JSZip();
-    zip.file('index.html', inject(p.app.html, '', BADGE));
-    download(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `${slug(p.title)}-nona.zip`);
-  } catch (err) {
-    console.error(err);
-    toast(t('zipFail'));
-  }
-}
-
 /* ============ Projects ============ */
 const current = () => state.projects.find((p) => p.id === state.currentId) || null;
 /* Each account keeps its own copy on the device; the server merges the copies of all its devices. */
@@ -887,8 +855,6 @@ function renderApp(p) {
       h('div', { class: 'row' }, toggles),
       h('div', { class: 'row' },
         p.app.prev ? btn(t('undo'), 'ghost', () => { p.app = { html: p.app.prev, prev: null }; saveProjects(); refresh(); }) : null,
-        btn(t('newTab'), 'ghost', () => openInNewTab(p)),
-        btn(t('zip'), 'ghost', () => exportZip(p)),
         btn(t('publish'), 'primary', () => publishSite(p)))),
     h('div', { class: 'stage' }, h('div', { class: 'frame' }, iframe)));
   fitPreview();
@@ -896,15 +862,24 @@ function renderApp(p) {
 
 function renderHistory() {
   const ul_ = $('historyList');
-  if (!state.projects.length) { ul_.replaceChildren(h('li', { class: 'muted' }, t('noProjects'))); return; }
-  ul_.replaceChildren(...state.projects.map((p, i) => h('li', { style: `--i:${Math.min(i, 8)}` },
-    h('button', { type: 'button', class: 'open', onclick: () => openProject(p.id) },
-      h('strong', { dir: 'auto' }, p.title), h('br'),
-      h('span', { class: 'muted small' }, new Date(p.created).toLocaleDateString(state.lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB'))),
-    h('div', { class: 'row' },
-      btn(t('rename'), 'ghost', () => renameProject(p)),
-      btn(t('remove'), 'danger', () => deleteProject(p))))));
+  if (!state.projects.length) { ul_.replaceChildren(h('li', { class: 'muted none' }, t('noProjects'))); return; }
+  const tool = (name, label, onclick) => h('button', { type: 'button', class: 'tool ' + name, 'aria-label': label, title: label, onclick }, icon(name));
+  ul_.replaceChildren(...state.projects.map((p) => h('li', { class: p.id === state.currentId ? 'on' : null },
+    h('button', { type: 'button', class: 'open', dir: 'auto', 'aria-current': p.id === state.currentId ? 'page' : null, onclick: () => openProject(p.id) }, p.title),
+    tool('pencil', t('rename'), () => renameProject(p)),
+    tool('trash', t('remove'), () => deleteProject(p)))));
 }
+
+/* ============ Sidebar ============ */
+/* On wide screens it stays beside the chat; on phones it slides over it. */
+const wideScreen = matchMedia('(min-width: 901px)');
+function setSide(open) {
+  document.body.classList.toggle('side-open', open);
+  $('historyBtn').setAttribute('aria-expanded', String(open));
+  if (wideScreen.matches) store.set('side', open);
+  setTimeout(fitPreview, 320);
+}
+const startSide = () => setSide(wideScreen.matches && store.get('side', true));
 
 function refresh() {
   const p = current();
@@ -923,7 +898,7 @@ function refresh() {
     if (p.app) renderApp(p);
     else { $('appPane').replaceChildren(); delete $('appPane').dataset.key; }
   }
-  if (!$('drawer').hidden) renderHistory();
+  renderHistory();
   renderEngines();
   renderUsage();
   renderQuotaCard();
@@ -1141,7 +1116,8 @@ async function deleteProject(p) {
 }
 
 function closeOverlays() {
-  ['drawer', 'settingsModal', 'installModal', 'publishModal'].forEach(hideLayer);
+  ['settingsModal', 'installModal', 'publishModal'].forEach(hideLayer);
+  if (!wideScreen.matches) setSide(false);
   if (!$('askModal').hidden) closeAsk(null);
 }
 
@@ -1196,7 +1172,12 @@ function bind() {
   $('homeBtn').addEventListener('click', goHome);
   $('newBtn').addEventListener('click', goHome);
   $('installBtn').addEventListener('click', install);
-  $('historyBtn').addEventListener('click', () => { renderHistory(); showLayer('drawer'); });
+  $('historyBtn').addEventListener('click', () => setSide(!document.body.classList.contains('side-open')));
+  $('sideClose').addEventListener('click', () => setSide(false));
+  $('sideShade').addEventListener('click', () => setSide(false));
+  $('sideNew').addEventListener('click', () => { goHome(); closeOverlays(); $('ideaInput').focus(); });
+  wideScreen.addEventListener('change', startSide);
+  startSide();
   $('settingsBtn').addEventListener('click', openSettings);
   $('renameBtn').addEventListener('click', () => renameProject(current()));
   $('stopBtn').addEventListener('click', () => state.abort?.abort());
@@ -1250,7 +1231,7 @@ function bind() {
   });
 
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => {
-    const host = el.closest('.modal, .drawer');
+    const host = el.closest('.modal');
     if (host.id === 'askModal') closeAsk(null); else hideLayer(host.id);
   }));
   $('askForm').addEventListener('submit', (e) => {

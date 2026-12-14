@@ -160,11 +160,29 @@ async function loadAttachments(messages) {
   return out;
 }
 
+/* ---------- icons: Lucide (lucide.dev, ISC licence) ---------- */
+const ICONS = {
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  newChat: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M12 8v6"/><path d="M9 11h6"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
+};
+function icon(name) {
+  const box = document.createElement('span');
+  box.className = 'ic';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+  return box;
+}
+
 /* ---------- the + button, previews and camera ---------- */
-const chipIcon = { pdf: '📕', text: '📄', video: '🎬', image: '🖼️' };
 const fileChip = (f) => (f.thumb
-  ? h('span', { class: 'chip-pic' }, h('img', { src: f.thumb, alt: f.name }), f.kind === 'video' ? h('span', { class: 'chip-play', 'aria-hidden': 'true' }, '▶') : null)
-  : h('span', { class: 'chip-doc' }, chipIcon[f.kind], h('bdi', {}, f.name)));
+  ? h('span', { class: 'chip-pic' }, h('img', { src: f.thumb, alt: f.name }), f.kind === 'video' ? h('span', { class: 'chip-play' }, icon('play')) : null)
+  : h('span', { class: 'chip-doc' }, icon('file'), h('bdi', {}, f.name)));
 
 function renderPending(formId) {
   const tray = document.querySelector(`#${formId} .tray`);
@@ -207,9 +225,9 @@ function initAttach(helpers) {
     const shot = picker('image/*', { capture: 'environment' });
     const menu = h('div', { class: 'attach-menu', hidden: true });
     const close = () => { menu.hidden = true; plus.setAttribute('aria-expanded', 'false'); };
-    const item = (icon, key, run) => h('button', { type: 'button', onclick: () => { close(); run(); } }, h('span', { 'aria-hidden': 'true' }, icon), h('span', { 'data-i18n': key }, t(key)));
-    menu.append(item('🖼️', 'addMedia', () => media.click()), item('📄', 'addFile', () => docs.click()), item('📷', 'addCamera', () => openCamera(formId, shot)));
-    const plus = h('button', { type: 'button', class: 'attach-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('attach'), 'data-i18n-label': 'attach', onclick: () => { menu.hidden = !menu.hidden; plus.setAttribute('aria-expanded', String(!menu.hidden)); } }, '+');
+    const item = (name, key, run) => h('button', { type: 'button', onclick: () => { close(); run(); } }, icon(name), h('span', { 'data-i18n': key }, t(key)));
+    menu.append(item('image', 'addMedia', () => media.click()), item('file', 'addFile', () => docs.click()), item('camera', 'addCamera', () => openCamera(formId, shot)));
+    const plus = h('button', { type: 'button', class: 'attach-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('attach'), 'data-i18n-label': 'attach', onclick: () => { menu.hidden = !menu.hidden; plus.setAttribute('aria-expanded', String(!menu.hidden)); } }, icon('plus'));
     const box = h('div', { class: 'attach' }, plus, menu, media, docs, shot);
     const area = form.querySelector('textarea');
     form.prepend(h('div', { class: 'tray', hidden: true }));

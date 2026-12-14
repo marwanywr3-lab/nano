@@ -1,7 +1,7 @@
 # nona · نونا ☁️
 
 A friendly, 100% client-side AI chat that builds small web apps (PWA). No server, no build step.
-Chat, ask for an app, try it, refine it, publish it as a link or download it as a ZIP.
+Chat, ask for an app, try it, refine it, publish it as a link.
 
 ## Publish on GitHub Pages
 
@@ -86,4 +86,4 @@ Then open http://localhost:8080.
 
 ## Third-party
 
-`jszip.min.js` — [JSZip](https://stuk.github.io/jszip/) 3.10.1, MIT / GPLv3.
+Icons: [Lucide](https://lucide.dev), ISC licence.
