@@ -16,6 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 </head>
 <body>
   <div class="sky" aria-hidden="true"><i class="drift d1"></i><i class="drift d2"></i><i class="drift d3"></i></div>
@@ -100,10 +101,7 @@
     </section>
   </main>
 
-  <div id="authGate" class="auth-gate" hidden>
-    <img src="./icon-192.png" alt="" width="84" height="84">
-    <h2 data-i18n="authTitle"></h2>
-    <p class="muted" data-i18n="authText"></p>
+  <div id="authGate" class="auth-gate" dir="ltr" hidden>
     <div id="authBox"></div>
     <p class="status" id="authStatus" role="status"></p>
     <button class="pill primary" type="button" id="authRetry" data-i18n="authRetry" hidden></button>

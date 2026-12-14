@@ -272,10 +272,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 
 /* ---------- Sign in ---------- */
 body.locked { overflow: hidden; }
-.auth-gate { position: fixed; inset: 0; z-index: 60; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .35rem; padding: 1.5rem 1rem; text-align: center; background: var(--solid); animation: fade .3s ease; }
-.auth-gate h2 { margin: .3rem 0 0; }
-.auth-gate p { margin: 0 0 .5rem; }
-#authBox { display: flex; justify-content: center; max-width: 100%; }
+.auth-gate { position: fixed; inset: 0; z-index: 60; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .75rem; padding: 2rem 1rem; text-align: center; background: linear-gradient(180deg, #d4e5fa, #e6f1fc); color: #16233a; color-scheme: light; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.auth-gate .status { margin: 0; }
+#authBox { display: flex; justify-content: center; width: 100%; max-width: 24rem; }
 .user-button { display: grid; place-items: center; min-width: 40px; }
 
 /* ---------- Motion ---------- */

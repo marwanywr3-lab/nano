@@ -878,6 +878,33 @@ function useAccount(id) {
   syncNow();
 }
 
+/* The sign-in page is Clerk's own form, styled as a flat page on a soft blue sky. */
+const plain = { background: 'transparent', boxShadow: 'none', border: '0' };
+const lightButton = { background: '#fff', border: '0', boxShadow: '0 2px 10px rgba(30, 60, 110, .08)', borderRadius: '12px', minHeight: '44px', color: '#111827' };
+const AUTH_LOOK = {
+  variables: { colorPrimary: '#1d55b8', colorBackground: '#ffffff', colorForeground: '#16233a', colorMutedForeground: '#5b6b85', colorInput: '#f3f7fc', colorInputForeground: '#16233a', colorNeutral: '#16233a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", borderRadius: '12px' },
+  elements: {
+    rootBox: { width: '100%' },
+    cardBox: { ...plain, width: '100%', maxWidth: '24rem' },
+    card: { ...plain, padding: '0', gap: '1.5rem' },
+    header: { textAlign: 'start', alignItems: 'flex-start' },
+    headerTitle: { fontSize: '1.6rem', fontWeight: '700', textAlign: 'start' },
+    headerSubtitle: { display: 'none' },
+    socialButtons: { gap: '1rem' },
+    socialButtonsBlockButton: lightButton,
+    socialButtonsBlockButton__google: { background: '#1d2025', color: '#fff', boxShadow: '0 6px 18px rgba(20, 30, 50, .18)', '&:hover': { background: '#2b2f36', color: '#fff' }, '& span': { color: '#fff' } },
+    formFieldInput: { minHeight: '44px', background: '#f3f7fc', border: '0', boxShadow: 'none' },
+    formButtonPrimary: { ...lightButton, textTransform: 'none', '&:hover': { background: '#f7faff', color: '#111827' }, '&::after': { display: 'none' } },
+    footer: { ...plain, backgroundImage: 'none' },
+    footerAction: { justifyContent: 'center' },
+    footerActionLink: { color: '#1d55b8', fontWeight: '700' }
+  }
+};
+const AUTH_TEXT = {
+  signIn: { start: { title: 'Log in to see your projects' } },
+  signUp: { start: { title: 'Create your account' } }
+};
+
 async function startAccount() {
   if (!CONFIG.clerkKey) return;
   const status = $('authStatus');
@@ -892,17 +919,20 @@ async function startAccount() {
       await loadScript(`https://${host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, { 'data-clerk-publishable-key': CONFIG.clerkKey });
     }
     const clerk = window.Clerk;
-    await clerk.load(window.__internal_ClerkUICtor ? { ui: { ClerkUI: window.__internal_ClerkUICtor } } : {});
+    await clerk.load({ localization: AUTH_TEXT, ...(window.__internal_ClerkUICtor ? { ui: { ClerkUI: window.__internal_ClerkUICtor } } : {}) });
     status.textContent = '';
     const enter = () => {
       useAccount(clerk.user.id);
       $('userButton').hidden = false;
       clerk.mountUserButton($('userButton'));
     };
+    const home = location.origin + '/';
+    const signingUp = new URLSearchParams(location.search).get('auth') === 'sign-up';
     if (clerk.user) enter();
-    else clerk.mountSignIn($('authBox'), { withSignUp: true, forceRedirectUrl: location.origin + '/', signUpForceRedirectUrl: location.origin + '/' });
+    else if (signingUp) clerk.mountSignUp($('authBox'), { appearance: AUTH_LOOK, signInUrl: home, forceRedirectUrl: home, signInForceRedirectUrl: home });
+    else clerk.mountSignIn($('authBox'), { appearance: AUTH_LOOK, withSignUp: false, signUpUrl: home + '?auth=sign-up', forceRedirectUrl: home, signUpForceRedirectUrl: home });
     clerk.addListener(({ user }) => {
-      if (user && !state.user) { clerk.unmountSignIn($('authBox')); enter(); }
+      if (user && !state.user) { if (signingUp) clerk.unmountSignUp($('authBox')); else clerk.unmountSignIn($('authBox')); enter(); }
       else if (user === null && state.user) location.reload();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(300); });
