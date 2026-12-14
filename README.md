@@ -43,7 +43,7 @@ The compressed app lives inside the link itself, so nothing is uploaded or store
 3. Optional daily cap: bind a KV namespace as `USAGE` and set `DAILY_LIMIT`.
 4. Put the Worker address in `CONFIG.serverUrl` in `app.js`.
 
-Engines: nona saver = Google models, nona pro = Claude Haiku 5.5, nona max = Claude Sonnet 5.5.
+Engines: nona saver = Google models, nona pro = Claude Haiku 5.5, nona max = Claude Sonnet 5.5 (locked for now).
 Without `ACCESS_CODE`, anyone who finds the site can spend your credit: bind `USAGE` for the daily cap and turn off auto-reload.
 
 ## Install as an app

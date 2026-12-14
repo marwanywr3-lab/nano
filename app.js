@@ -103,8 +103,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineMax: 'الأقوى · يستهلك أكثر', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { engineSaver: 'Fast and light', enginePro: 'Smarter', engineMax: 'Strongest · uses more', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -353,7 +353,7 @@ async function serverCall(path, code, options = {}) {
 async function generate({ system, contents, signal }) {
   if (usesServer()) {
     const messages = contents.map((c) => ({ role: c.role === 'model' ? 'ai' : 'user', text: c.parts[0].text }));
-    const out = await serverCall('/chat', store.get('code', ''), { method: 'POST', signal, body: JSON.stringify({ engine: store.get('engine', 'saver'), system, messages }) });
+    const out = await serverCall('/chat', store.get('code', ''), { method: 'POST', signal, body: JSON.stringify({ engine: currentEngine().id, system, messages }) });
     addUsage(out.used || 0, getKeyId());
     if (!out.text || out.truncated) throw new EngineError('errParse');
     return out.text;
@@ -760,9 +760,9 @@ function hideLayer(id) {
 const ENGINES = [
   { id: 'saver', name: 'nona saver', note: 'engineSaver' },
   { id: 'pro', name: 'nona pro', note: 'enginePro' },
-  { id: 'max', name: 'nona max', note: 'engineMax' }
+  { id: 'max', name: 'nona max', note: 'engineLocked', locked: true }
 ];
-const currentEngine = () => ENGINES.find((e) => e.id === store.get('engine', 'saver')) || ENGINES[0];
+const currentEngine = () => ENGINES.find((e) => e.id === store.get('engine', 'saver') && !e.locked) || ENGINES[0];
 
 function renderEngines() {
   const now = currentEngine();
@@ -775,9 +775,9 @@ function renderEngines() {
       label.classList.add('swap');
     }
     picker.querySelector('.picker-menu').replaceChildren(...ENGINES.map((e) => h('button', {
-      type: 'button', role: 'menuitemradio', 'aria-checked': String(e.id === now.id),
+      type: 'button', role: 'menuitemradio', 'aria-checked': String(e.id === now.id), disabled: !!e.locked,
       onclick: () => { store.set('engine', e.id); closePickers(); renderEngines(); }
-    }, h('strong', { dir: 'ltr' }, e.name), h('span', { class: 'muted small' }, t(e.note)))));
+    }, h('strong', { dir: 'ltr' }, (e.locked ? '🔒 ' : '') + e.name), h('span', { class: 'muted small' }, t(e.note)))));
     picker.querySelector('.picker-btn').disabled = !usesServer();
   });
 }
@@ -848,7 +848,7 @@ function openSettings() {
   $('keyForm').hidden = usesServer();
   $('serverForm').hidden = !usesServer();
   $('codeInput').value = store.get('code', '');
-  $('engineSelect').value = store.get('engine', 'saver');
+  $('engineSelect').value = currentEngine().id;
   $('serverStatus').textContent = '';
   $('codeBox').hidden = !store.get('needCode', false);
   $('keyInput').type = 'password';

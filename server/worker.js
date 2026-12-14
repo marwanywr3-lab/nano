@@ -9,7 +9,7 @@
  */
 const ORIGINS = ['https://nano.marwanbarbood.com'];
 const GOOGLE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
-const CLAUDE_MODELS = { pro: 'claude-haiku-5-5', max: 'claude-sonnet-5-5' };
+const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'claude-sonnet-5-5' to open it
 const RESERVED = ['index', 'app', 's', 'sw', '404', 'style', 'manifest', 'server', 'icon', 'readme', 'nona', 'api', 'admin', 'login'];
 
 export default {
