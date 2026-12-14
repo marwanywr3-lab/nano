@@ -384,3 +384,8 @@ body { transition: padding .28s cubic-bezier(.22,1,.36,1); }
   .side { width: 280px; box-shadow: none; }
   .side-shade, .side-head { display: none; }
 }
+
+/* Voice typing */
+.mic-btn { flex: none; }
+.mic-btn.rec { background: var(--danger); border-color: var(--danger); color: #fff; animation: beat 1.2s ease-in-out infinite; }
+@keyframes beat { 50% { box-shadow: 0 0 0 8px rgba(220, 60, 70, .18); } }

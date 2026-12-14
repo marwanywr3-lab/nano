@@ -169,6 +169,7 @@ const ICONS = {
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
   newChat: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M12 8v6"/><path d="M9 11h6"/>',
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  mic: '<path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>',
   trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
 };
 function icon(name) {
@@ -215,6 +216,55 @@ async function openCamera(formId, fallback) {
   catch (err) { console.warn('camera', err); dialog.close(); toast(t('cameraFail')); }
 }
 
+/* ---------- voice typing: the browser turns speech into text, so it costs no more than typing ---------- */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let voice = null; // the recording in progress
+
+/** `drop` throws away what has not arrived yet, for when the message is already on its way. */
+function stopVoice(drop) {
+  if (!voice) return;
+  const { rec, button } = voice;
+  if (drop) { rec.onresult = null; rec.onerror = null; rec.abort(); voice = null; button.classList.remove('rec'); button.setAttribute('aria-pressed', 'false'); }
+  else rec.stop();
+}
+
+function startVoice(area, button) {
+  const rec = new Recognition();
+  rec.lang = document.documentElement.lang === 'en' ? 'en-US' : 'ar-SA';
+  rec.interimResults = true;
+  // Android's browser repeats words when left listening, so there it stops at each pause.
+  rec.continuous = !/android/i.test(navigator.userAgent);
+  const before = area.value.trim();
+  rec.onresult = (e) => {
+    if (!area.offsetParent) { stopVoice(true); return; } // that message box is no longer on screen
+    const said = [...e.results].map((r) => r[0].transcript.trim()).join(' ');
+    area.value = [before, said].filter(Boolean).join(' ').slice(0, area.maxLength);
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'aborted' || e.error === 'no-speech') return;
+    toast(t(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'micDenied' : 'micFail'));
+  };
+  rec.onend = () => {
+    button.classList.remove('rec');
+    button.setAttribute('aria-pressed', 'false');
+    if (voice && voice.rec === rec) voice = null;
+  };
+  voice = { rec, button };
+  button.classList.add('rec');
+  button.setAttribute('aria-pressed', 'true');
+  try { rec.start(); } catch (err) { console.warn('voice', err); rec.onend(); toast(t('micFail')); }
+}
+
+function micButton(form, area) {
+  const button = h('button', { type: 'button', class: 'attach-btn mic-btn', 'aria-pressed': 'false', 'aria-label': t('voice'), 'data-i18n-label': 'voice', onclick: () => {
+    const mine = voice && voice.button === button;
+    if (voice) stopVoice(!mine);
+    if (!mine) startVoice(area, button);
+  } }, icon('mic'));
+  form.addEventListener('submit', () => stopVoice(true));
+  return button;
+}
+
 function initAttach(helpers) {
   ({ $, h, t, toast, uid } = helpers);
   for (const formId of ['composer', 'ideaForm']) {
@@ -232,6 +282,8 @@ function initAttach(helpers) {
     const area = form.querySelector('textarea');
     form.prepend(h('div', { class: 'tray', hidden: true }));
     area.before(box);
+    // Browsers without speech recognition simply don't get the button.
+    if (Recognition) area.after(micButton(form, area));
     document.addEventListener('click', (e) => { if (!box.contains(e.target)) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     area.addEventListener('paste', (e) => {
@@ -243,8 +295,9 @@ function initAttach(helpers) {
   const start = $('ideaForm').querySelector('.gen');
   const row = h('div', { class: 'idea-actions' });
   start.before(row);
-  row.append($('ideaForm').querySelector('.attach'), start);
+  row.append(...$('ideaForm').querySelectorAll('.attach, .mic-btn'), start);
 
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); });
   const dialog = $('camera');
   dialog.addEventListener('close', stopCamera);
   $('cameraClose').addEventListener('click', () => dialog.close());

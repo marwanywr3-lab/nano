@@ -29,7 +29,7 @@ const CONFIG = {
 /* ============ Translations ============ */
 const I18N = {
   ar: {
-    attach: 'أضف ملف أو صورة', addMedia: 'صورة أو فيديو', addFile: 'ملف', addCamera: 'الكاميرا', filePreparing: 'أجهز الملف…', fileBig: 'الملف كبير. PDF لين 1.5 ميجا، والملف النصي لين 300 كيلو.', fileType: 'هذا النوع ما أقدر أقرأه. جرب صورة أو فيديو أو PDF أو ملف نصي.', fileBad: 'ما قدرت أفتح الملف.', fileMany: 'أقصى شي 4 مرفقات في الرسالة.', cameraFail: 'ما قدرت أفتح الكاميرا. تأكد إنك سمحت لها.', 
+    attach: 'أضف ملف أو صورة', voice: 'تكلم بدل الكتابة', micDenied: 'ما عندي إذن للمايك. اسمح له من إعدادات المتصفح.', micFail: 'ما قدرت أسمعك. جرب مرة ثانية.', addMedia: 'صورة أو فيديو', addFile: 'ملف', addCamera: 'الكاميرا', filePreparing: 'أجهز الملف…', fileBig: 'الملف كبير. PDF لين 1.5 ميجا، والملف النصي لين 300 كيلو.', fileType: 'هذا النوع ما أقدر أقرأه. جرب صورة أو فيديو أو PDF أو ملف نصي.', fileBad: 'ما قدرت أفتح الملف.', fileMany: 'أقصى شي 4 مرفقات في الرسالة.', cameraFail: 'ما قدرت أفتح الكاميرا. تأكد إنك سمحت لها.', 
     install: 'تحميل التطبيق', projects: 'مشاريعي', settings: 'الإعدادات', theme: 'الوضع الليلي', switchLang: 'English', close: 'إغلاق',
     dailyReset: 'يتجدد يومياً · Daily Reset', available: '{p}% متبقي اليوم', unlimited: '∞ بلا حدود',
     heroTitle: 'وش فكرة مشروعك؟', heroText: 'اكتبها بكلامك، ونونا ترتبها لك: اسم، هوية، خطة عمل، وموقع جاهز.',
@@ -63,7 +63,7 @@ const I18N = {
     publish: 'انشر', publishTitle: 'رابط تطبيقك جاهز ☁️', publishNote: 'أي شخص معه الرابط يقدر يفتحه. إذا عدّلت التطبيق اضغط «انشر» مرة ثانية ويتحدث على نفس الرابط.', copy: 'نسخ الرابط', linkCopied: 'تم نسخ الرابط', share: 'مشاركة', visit: 'فتح', publishFail: 'ما قدرت أجهز الرابط. جرّب مرة ثانية.', tooBig: 'الموقع كبير على النشر برابط. اطلب من نونا تختصره.'
   },
   en: {
-    attach: 'Add a file or picture', addMedia: 'Photo or video', addFile: 'File', addCamera: 'Camera', filePreparing: 'Preparing…', fileBig: 'That file is too big. PDF up to 1.5 MB, text up to 300 KB.', fileType: "I can't read that type. Try a photo, video, PDF or text file.", fileBad: "Couldn't open that file.", fileMany: 'Up to 4 attachments per message.', cameraFail: "Couldn't open the camera. Check that you allowed it.", 
+    attach: 'Add a file or picture', voice: 'Speak instead of typing', micDenied: 'No microphone permission. Allow it in your browser settings.', micFail: "Couldn't hear you. Try again.", addMedia: 'Photo or video', addFile: 'File', addCamera: 'Camera', filePreparing: 'Preparing…', fileBig: 'That file is too big. PDF up to 1.5 MB, text up to 300 KB.', fileType: "I can't read that type. Try a photo, video, PDF or text file.", fileBad: "Couldn't open that file.", fileMany: 'Up to 4 attachments per message.', cameraFail: "Couldn't open the camera. Check that you allowed it.", 
     install: 'Install App', projects: 'My projects', settings: 'Settings', theme: 'Dark mode', switchLang: 'العربية', close: 'Close',
     dailyReset: 'يتجدد يومياً · Daily Reset', available: '{p}% Available Today', unlimited: '∞ Unlimited',
     heroTitle: "What's your startup idea?", heroText: 'Say it in your own words. nona turns it into a name, a brand, a plan and a ready website.',
