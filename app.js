@@ -8,7 +8,7 @@ const CONFIG = {
   base: 'https://generativelanguage.googleapis.com/v1beta/models/',
   dailyTokens: 50000,
   // Public address of this app. Published sites are links under it.
-  publishUrl: 'https://nona.marwanbarbood.com/s.html',
+  publishUrl: 'https://nano.marwanbarbood.com/s.html',
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
   // SHA-256 of the owner passcode. To change it, see README.
