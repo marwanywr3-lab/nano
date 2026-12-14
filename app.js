@@ -227,6 +227,29 @@ function addUsage(tokens, keyId) {
   store.set('month.v1', months);
   renderUsage();
 }
+/** The server counts usage per account; this device only keeps a copy to show. */
+function applyQuota(quota, keyId = getKeyId()) {
+  if (!quota) return;
+  const put = (name, r, span) => {
+    const all = store.get(name, {});
+    all[keyId] = r.used ? { start: Date.now() + r.resetIn - span, used: r.used } : { start: 0, used: 0 };
+    store.set(name, all);
+  };
+  put('usage.v3', quota.day, CONFIG.windowMs);
+  put('month.v1', quota.month, CONFIG.monthMs);
+  renderUsage();
+  if (state.wasEmpty !== isEmpty()) refresh();
+}
+async function loadQuota() {
+  if (!usesServer() || !state.user) return;
+  const user = state.user;
+  try {
+    const out = await serverCall('/quota', store.get('code', ''));
+    if (state.user === user) applyQuota(out.quota);
+  } catch (err) {
+    console.warn('quota', err);
+  }
+}
 function shareLeft(used, limit) {
   if (used >= limit) return 0;
   if (used === 0) return 100;
@@ -375,9 +398,10 @@ async function serverCall(path, code, options = {}) {
   catch (err) { if (err.name === 'AbortError') throw err; throw new EngineError('errNet'); }
   const data = await res.json().catch(() => ({}));
   if (res.ok) return data;
+  if (data.error === 'quota') applyQuota(data.quota);
   // the code box only appears if the server asks for one
   if (data.error === 'code') { store.set('needCode', true); $('codeBox').hidden = false; }
-  const known = { code: 'errCode', login: 'errLogin', no_key: 'errNoKey', daily_limit: 'errDaily' }[data.error];
+  const known = { code: 'errCode', login: 'errLogin', no_key: 'errNoKey', daily_limit: 'errDaily', quota: 'quotaTitle' }[data.error];
   const error = new EngineError(known || (res.status === 429 || res.status === 503 ? 'errRate' : 'errServer'));
   if (!known) error.detail = `${res.status}${data.kind ? ' ' + String(data.kind).replace(/[^a-z_]/g, '') : ''}`;
   throw error;
@@ -388,7 +412,7 @@ async function generate({ system, contents, signal, charge = (text, used) => use
   if (usesServer()) {
     const messages = contents.map((c) => ({ role: c.role === 'model' ? 'ai' : 'user', text: c.parts[0].text }));
     const out = await serverCall('/chat', store.get('code', ''), { method: 'POST', signal, body: JSON.stringify({ engine: currentEngine().id, system, messages }) });
-    addUsage(charge(out.text || '', out.used || 0), getKeyId());
+    applyQuota(out.quota);
     if (!out.text || out.truncated) throw new EngineError('errParse');
     return out.text;
   }
@@ -728,6 +752,7 @@ async function syncNow() {
   const user = state.user;
   if (!user || !state.consented) return;
   if (state.abort) { scheduleSync(); return; }
+  loadQuota();
   const gone = store.get('deleted.' + user, {});
   const unpublish = store.get('unpublish.' + user, []);
   try {
@@ -1178,7 +1203,7 @@ function bind() {
     e.preventDefault();
     $(form).requestSubmit();
   }));
-  $('usage').addEventListener('click', () => $('usage').classList.toggle('open'));
+  $('usage').addEventListener('click', () => { if ($('usage').classList.toggle('open')) loadQuota(); });
   $('usage').addEventListener('blur', () => $('usage').classList.remove('open'));
 
   $('langBtn').addEventListener('click', () => {

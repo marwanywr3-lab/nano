@@ -12,6 +12,10 @@ const APPS_ORIGIN = 'https://nano-apps.marwanbarbood.com'; // shows published ap
 const ISSUER = 'https://open-goldfish-2410.clerk.accounts.dev'; // Clerk: who signs the session tokens
 const GOOGLE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'claude-sonnet-5-5' to open it
+// Each account's allowance, counted here so it is the same on every device.
+const DAY = { tokens: 70000, ms: 24 * 60 * 60 * 1000 };
+const MONTH = { tokens: 500000, ms: 30 * 24 * 60 * 60 * 1000 };
+const CHAT_COST = 350; // ordinary talk: half a percent of a day
 const RESERVED = ['index', 'app', 's', 'sw', '404', 'style', 'manifest', 'server', 'icon', 'readme', 'nona', 'api', 'admin', 'login'];
 
 export default {
@@ -41,6 +45,7 @@ export default {
     // Everything below needs a signed-in account.
     const user = await signedIn(request, env);
     if (!user) return reply(401, { error: 'login' });
+    if (request.method === 'GET' && path === '/quota') return reply(200, { quota: view(await quotaOf(env, user)) });
     if (request.method === 'POST' && path === '/sync') return sync(request, env, user, reply);
     if (request.method === 'POST' && path === '/publish') return publish(request, env, reply);
     if (request.method !== 'POST' || path !== '/chat') return reply(404, { error: 'not_found' });
@@ -58,6 +63,9 @@ export default {
       messages[messages.length - 1].role === 'user';
     if (!valid) return reply(400, { error: 'bad_request' });
 
+    const quota = await quotaOf(env, user);
+    if (quota.day.used >= DAY.tokens || quota.month.used >= MONTH.tokens) return reply(429, { error: 'quota', quota: view(quota) });
+
     if (env.USAGE) {
       const day = 'day:' + new Date().toISOString().slice(0, 10);
       const count = Number(await env.USAGE.get(day)) || 0;
@@ -66,14 +74,50 @@ export default {
     }
 
     try {
-      if (engine === 'saver') return await google(env, system, messages, reply);
-      if (CLAUDE_MODELS[engine]) return await claude(env, CLAUDE_MODELS[engine], system, messages, reply);
-      return reply(400, { error: 'bad_request' });
+      let res;
+      if (engine === 'saver') res = await google(env, system, messages, reply);
+      else if (CLAUDE_MODELS[engine]) res = await claude(env, CLAUDE_MODELS[engine], system, messages, reply);
+      else return reply(400, { error: 'bad_request' });
+      if (!res.ok) return res;
+      const out = await res.json();
+      return reply(200, { ...out, quota: view(await spend(env, user, cost(out))) });
     } catch {
       return reply(502, { error: 'upstream' });
     }
   }
 };
+
+/** An account's usage. A window starts with its first use and empties when it ends. */
+async function quotaOf(env, user) {
+  const saved = (env.USAGE && (await env.USAGE.get('q:' + user, 'json'))) || {};
+  const live = (r, span) => (r && Date.now() - r.start < span ? r : { start: 0, used: 0 });
+  return { day: live(saved.day, DAY.ms), month: live(saved.month, MONTH.ms) };
+}
+
+/** What one answer costs: an app costs its real tokens, talk a small flat amount, a hand-over nothing. */
+function cost({ text = '', used = 0 }) {
+  if (/<!doctype html|<html/i.test(text)) return used;
+  if (text.includes('[BUILD]') && text.length < 200) return 0;
+  return text.length <= 6000 ? CHAT_COST : used; // a very long answer is not small talk
+}
+
+async function spend(env, user, tokens) {
+  const quota = await quotaOf(env, user);
+  if (!env.USAGE || !(tokens > 0)) return quota;
+  for (const r of [quota.day, quota.month]) {
+    r.start = r.start || Date.now();
+    r.used += Math.round(tokens);
+  }
+  // A failed write must not lose an answer that was already made.
+  try { await env.USAGE.put('q:' + user, JSON.stringify(quota), { expirationTtl: MONTH.ms / 1000 + 86400 }); } catch { /* over the storage limit */ }
+  return quota;
+}
+
+/** Time left is sent instead of dates, so a device with a wrong clock still shows it correctly. */
+function view(quota) {
+  const one = (r, span) => ({ used: r.used, resetIn: r.start ? Math.max(0, r.start + span - Date.now()) : 0 });
+  return { day: one(quota.day, DAY.ms), month: one(quota.month, MONTH.ms) };
+}
 
 /** Saves an app under a short name. Only the device that created a name (it holds the token) can update it. */
 async function publish(request, env, reply) {
