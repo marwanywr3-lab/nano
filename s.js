@@ -5,9 +5,17 @@
     p.textContent = 'الرابط غير مكتمل أو غير صالح · This link is broken';
     document.body.append(p);
   };
-  try {
-    const code = location.hash.slice(1);
-    if (!code || code.length > 120000) return fail();
+  const SERVER = 'https://nona-server.barboodmarwan.workers.dev';
+  /** A short link (/name): the page is fetched from the nona server. */
+  const fetchSite = async (name) => {
+    for (let i = 0; i < 4; i++) {
+      const res = await fetch(`${SERVER}/app/${name}`, { cache: 'no-store' });
+      if (res.ok) return (await res.json()).html;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return null;
+  };
+  const unpack = async (code) => {
     const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
     const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
     const parts = [];
@@ -16,12 +24,21 @@
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 900000) return fail();
+      if (size > 900000) return null;
       parts.push(value);
     }
-    let html = await new Blob(parts).text();
+    return new Blob(parts).text();
+  };
+  try {
+    const code = location.hash.slice(1);
+    const name = (location.pathname.match(/^\/([a-z0-9-]{2,34})\/?$/i) || [])[1];
+    let html = null;
+    if (code) html = code.length > 120000 ? null : await unpack(code);
+    else if (name) html = await fetchSite(name.toLowerCase());
+    if (!html) return fail();
     // Sandboxed apps have no storage, so this page keeps it, separately for each published app.
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+    // A short link keeps its data when the app behind it is updated.
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code || name.toLowerCase()));
     const key = 'nona.appdata.' + [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
     let saved = '{}';
     try { saved = JSON.stringify(JSON.parse(localStorage.getItem(key) || '{}')); } catch { /* storage blocked */ }

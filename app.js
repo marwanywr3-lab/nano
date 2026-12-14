@@ -10,7 +10,7 @@ const CONFIG = {
   limitEnabled: true,
   dailyTokens: 50000,
   // Public address of this app. Published sites are links under it.
-  publishUrl: 'https://nano.marwanbarbood.com/s.html',
+  siteUrl: 'https://nano.marwanbarbood.com/',
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
   historyMessages: 12,
@@ -51,7 +51,7 @@ const I18N = {
     iosSteps: ['اضغط زر المشاركة ⬆️ في المتصفح', 'اختر «إضافة إلى الشاشة الرئيسية»', 'اضغط «إضافة» وبتلقى نونا مع تطبيقاتك'],
     otherSteps: ['افتح قائمة المتصفح (⋮ أو ☰)', 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', 'إذا ما ظهر الخيار، افتح الموقع من Chrome أو Edge أو Safari'],
     installed: 'تم تثبيت nona 🎉',
-    publish: 'انشر', publishTitle: 'رابط تطبيقك جاهز ☁️', publishNote: 'أي شخص معه الرابط يقدر يفتحه. الرابط نسخة من التطبيق الحالي، وإذا عدّلت انشر من جديد. ما يمكن حذفه بعد مشاركته.', copy: 'نسخ الرابط', linkCopied: 'تم نسخ الرابط', share: 'مشاركة', visit: 'فتح', publishFail: 'تعذر تجهيز الرابط في هذا المتصفح.', tooBig: 'الموقع كبير على النشر برابط. اطلب من نونا تختصره.'
+    publish: 'انشر', publishTitle: 'رابط تطبيقك جاهز ☁️', publishNote: 'أي شخص معه الرابط يقدر يفتحه. إذا عدّلت التطبيق اضغط «انشر» مرة ثانية ويتحدث على نفس الرابط.', copy: 'نسخ الرابط', linkCopied: 'تم نسخ الرابط', share: 'مشاركة', visit: 'فتح', publishFail: 'ما قدرت أجهز الرابط. جرّب مرة ثانية.', tooBig: 'الموقع كبير على النشر برابط. اطلب من نونا تختصره.'
   },
   en: {
     install: 'Install App', projects: 'My projects', settings: 'Settings', theme: 'Dark mode', switchLang: 'العربية', close: 'Close',
@@ -84,7 +84,7 @@ const I18N = {
     iosSteps: ['Tap the Share button ⬆️ in your browser', 'Choose “Add to Home Screen”', 'Tap “Add” and nona joins your apps'],
     otherSteps: ['Open the browser menu (⋮ or ☰)', 'Choose “Install app” or “Add to Home screen”', "If you don't see it, open this site in Chrome, Edge or Safari"],
     installed: 'nona is installed 🎉',
-    publish: 'Publish', publishTitle: 'Your link is ready ☁️', publishNote: 'Anyone with the link can see the site. The link is a snapshot, so publish again after changes. It cannot be taken down once shared.', copy: 'Copy link', linkCopied: 'Link copied', share: 'Share', visit: 'Open', publishFail: "This browser can't create the link.", tooBig: 'The site is too large to publish as a link. Ask nona to shorten it.'
+    publish: 'Publish', publishTitle: 'Your link is ready ☁️', publishNote: 'Anyone with the link can see the site. After changes, press Publish again and the same link updates.', copy: 'Copy link', linkCopied: 'Link copied', share: 'Share', visit: 'Open', publishFail: "Couldn't create the link. Try again.", tooBig: 'The site is too large to publish as a link. Ask nona to shorten it.'
   }
 };
 
@@ -103,8 +103,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -537,16 +537,37 @@ async function makeLink(html, base) {
   return `${base}#${code}`;
 }
 
+/** Uploads the app to the nona server and returns its short link once it really opens. */
+async function shortLink(p) {
+  const name = (p.app.html.match(/name=["']nona-slug["']\s+content=["']([^"']*)/i) || [])[1] || p.title;
+  const out = await serverCall('/publish', store.get('code', ''), {
+    method: 'POST', body: JSON.stringify({ html: p.app.html, name, slug: p.pub && p.pub.slug, token: p.pub && p.pub.token })
+  });
+  p.pub = { slug: out.slug, token: out.token };
+  saveProjects();
+  for (let i = 0; i < 20; i++) {
+    const res = await fetch(`${CONFIG.serverUrl}/app/${out.slug}`, { cache: 'no-store' }).catch(() => null);
+    if (res && res.ok) break;
+    await sleep(3000);
+  }
+  return CONFIG.siteUrl + out.slug;
+}
+
 async function publishSite(p) {
+  if (state.publishing) return;
+  state.publishing = true;
   try {
-    const url = await makeLink(p.app.html, CONFIG.publishUrl);
+    toast(t('publishing'));
+    const url = usesServer() ? await shortLink(p) : await makeLink(p.app.html, CONFIG.siteUrl + 's.html');
     $('linkInput').value = url;
     $('visitLink').href = url;
     $('shareBtn').hidden = !navigator.share;
     $('publishModal').hidden = false;
   } catch (err) {
     console.error(err);
-    toast(t(err.code === 'tooBig' ? 'tooBig' : 'publishFail'));
+    toast(t(err.code === 'tooBig' || err.code === 'errDaily' ? err.code : 'publishFail'));
+  } finally {
+    state.publishing = false;
   }
 }
 
@@ -710,7 +731,6 @@ function applyLang() {
   $('installBtn').setAttribute('aria-label', t('install'));
   $('langBtn').textContent = ar ? 'EN' : 'ع';
   $('keyToggle').textContent = t($('keyInput').type === 'password' ? 'show' : 'hide');
-  $('chips').replaceChildren(...t('examples').map((x) => btn(x, 'ghost', () => { $('ideaInput').value = x; $('ideaInput').focus(); })));
 }
 
 function applyTheme() {
