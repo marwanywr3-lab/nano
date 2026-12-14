@@ -8,7 +8,7 @@ const CONFIG = {
   models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'],
   base: 'https://generativelanguage.googleapis.com/v1beta/models/',
   limitEnabled: true,
-  dailyTokens: 50000,
+  dailyTokens: 70000,
   // Public address of this app. Published sites are links under it.
   siteUrl: 'https://nano.marwanbarbood.com/',
   windowMs: 24 * 60 * 60 * 1000,
