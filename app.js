@@ -886,7 +886,8 @@ const AUTH_LOOK = {
   elements: {
     rootBox: { width: '100%' },
     cardBox: { ...plain, width: '100%', maxWidth: '24rem' },
-    card: { ...plain, padding: '0', gap: '1.5rem' },
+    card: { ...plain, padding: '4px 6px', gap: '1.5rem' },
+    buttonArrowIcon: { display: 'none' },
     header: { textAlign: 'start', alignItems: 'flex-start' },
     headerTitle: { fontSize: '1.6rem', fontWeight: '700', textAlign: 'start' },
     headerSubtitle: { display: 'none' },
