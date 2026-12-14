@@ -274,6 +274,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 .picker-menu button:disabled { opacity: .5; cursor: not-allowed; }
 .picker-menu button:not(:disabled):hover, .picker-menu button[aria-checked="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
 
+/* ---------- Floating notice ---------- */
+.notice { border: 0; padding: 0; background: transparent; color: var(--ink); width: min(22rem, calc(100% - 2rem)); overflow: visible; text-align: center; }
+.notice::backdrop { background: rgba(10, 22, 45, .55); backdrop-filter: blur(4px); }
+.notice img { position: relative; z-index: 1; display: block; margin: 0 auto -2.6rem; filter: drop-shadow(0 8px 16px rgba(10, 30, 70, .3)); }
+.notice form { background: var(--solid); border: 1px solid var(--line); border-radius: 1.5rem; padding: 3.2rem 1.25rem 1.25rem; box-shadow: 0 20px 50px rgba(10, 22, 45, .35); }
+.notice h2 { margin: 0 0 .4rem; }
+.notice p { margin: 0 0 1rem; }
+.notice button { width: 100%; justify-content: center; }
+.notice[open] { animation: rise .3s ease; }
+
 /* ---------- Sign in ---------- */
 body.locked { overflow: hidden; }
 .auth-gate { position: fixed; inset: 0; z-index: 60; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .75rem; padding: 2rem 1rem; text-align: center; background: linear-gradient(180deg, #d4e5fa, #e6f1fc); color: #16233a; color-scheme: light; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }

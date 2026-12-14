@@ -8,6 +8,7 @@
  * Optional: a KV namespace bound as USAGE, plus DAILY_LIMIT (requests per day, default 30).
  */
 const ORIGINS = ['https://nano.marwanbarbood.com'];
+const APPS_ORIGIN = 'https://nano-apps.marwanbarbood.com'; // shows published apps, and may do nothing else
 const ISSUER = 'https://open-goldfish-2410.clerk.accounts.dev'; // Clerk: who signs the session tokens
 const GOOGLE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'claude-sonnet-5-5' to open it
@@ -16,8 +17,11 @@ const RESERVED = ['index', 'app', 's', 'sw', '404', 'style', 'manifest', 'server
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
+    const path = new URL(request.url).pathname;
+    const viewer = origin === APPS_ORIGIN && request.method === 'GET' && path.startsWith('/app/');
+    const allowed = ORIGINS.includes(origin) || viewer;
     const cors = {
-      'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
+      'Access-Control-Allow-Origin': allowed ? origin : ORIGINS[0],
       'Access-Control-Allow-Headers': 'Content-Type, x-nona-code, Authorization',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       Vary: 'Origin'
@@ -25,8 +29,7 @@ export default {
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (!ORIGINS.includes(origin)) return reply(403, { error: 'origin' });
-    const path = new URL(request.url).pathname;
+    if (!allowed) return reply(403, { error: 'origin' });
     // Published apps are public: anyone with the link can open them.
     if (request.method === 'GET' && path.startsWith('/app/')) {
       const record = env.USAGE && (await env.USAGE.get('app:' + path.slice(5), 'json'));

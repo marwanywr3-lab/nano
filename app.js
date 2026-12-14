@@ -11,6 +11,8 @@ const CONFIG = {
   dailyTokens: 70000,
   // Public address of this app. Published sites are links under it.
   siteUrl: 'https://nano.marwanbarbood.com/',
+  // Published apps live here, so the installed nona app doesn't capture their links. Used once it answers.
+  appsUrl: 'https://nano-apps.marwanbarbood.com/',
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
   historyMessages: 12,
@@ -105,8 +107,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { noticeTitle: 'تنبيه', noticeText: 'لازم تعيد نشر تطبيقاتك. افتح كل تطبيق نشرته واضغط «نشر» مرة ثانية.', noticeOk: 'تمام', authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { noticeTitle: 'Notice', noticeText: 'Please publish your apps again. Open each app you published and press Publish.', noticeOk: 'OK', authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -549,14 +551,41 @@ async function shortLink(p) {
   const out = await serverCall('/publish', store.get('code', ''), {
     method: 'POST', body: JSON.stringify({ html: p.app.html, name, slug: p.pub && p.pub.slug, token: p.pub && p.pub.token })
   });
-  p.pub = { slug: out.slug, token: out.token };
+  const apps = await appsReady;
+  p.pub = { slug: out.slug, token: out.token, apps };
   saveProjects();
   for (let i = 0; i < 20; i++) {
     const res = await fetch(`${CONFIG.serverUrl}/app/${out.slug}`, { cache: 'no-store' }).catch(() => null);
     if (res && res.ok) break;
     await sleep(3000);
   }
-  return CONFIG.siteUrl + out.slug;
+  return (apps ? CONFIG.appsUrl : CONFIG.siteUrl) + out.slug;
+}
+
+/* ============ Republish notice ============ */
+let appsReady = Promise.resolve(false);
+let appsUp = false;
+function checkApps() {
+  appsReady = fetch(CONFIG.appsUrl + 'ping.json', { cache: 'no-store' }).then((res) => res.ok).catch(() => false);
+  appsReady.then((ok) => { appsUp = ok; maybeNotice(); });
+}
+
+/** Asks people with apps published at the old address to publish them again. Stays until they agree. */
+function maybeNotice() {
+  const dialog = $('notice');
+  const key = 'notice.apps.' + (state.user || '');
+  if (!appsUp || dialog.open || (CONFIG.clerkKey && !state.user) || store.get(key, false)) return;
+  if (!state.projects.some((p) => p.pub && !p.pub.apps)) return;
+  dialog.showModal();
+}
+
+function bindNotice() {
+  const dialog = $('notice');
+  dialog.addEventListener('cancel', (e) => e.preventDefault());
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'ok') store.set('notice.apps.' + (state.user || ''), true);
+    else maybeNotice();
+  });
 }
 
 async function publishSite(p) {
@@ -883,7 +912,7 @@ function useAccount(id) {
   $('authGate').hidden = true;
   document.body.classList.remove('locked');
   refresh();
-  syncNow();
+  syncNow().then(maybeNotice);
 }
 
 /* The sign-in page is Clerk's own form, styled as a flat page on a soft blue sky. */
@@ -1191,6 +1220,8 @@ function init() {
   bind();
   $('installBtn').hidden = isStandalone();
   refresh();
+  bindNotice();
+  checkApps();
   startAccount();
   setInterval(tick, 1000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

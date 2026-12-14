@@ -108,6 +108,15 @@
     <button class="pill primary" type="button" id="authRetry" data-i18n="authRetry" hidden></button>
   </div>
 
+  <dialog class="notice" id="notice" aria-labelledby="noticeTitle">
+    <img src="./icon-192.png" alt="" width="96" height="96">
+    <form method="dialog">
+      <h2 id="noticeTitle" data-i18n="noticeTitle"></h2>
+      <p data-i18n="noticeText"></p>
+      <button class="pill primary" value="ok" data-i18n="noticeOk"></button>
+    </form>
+  </dialog>
+
   <aside class="drawer" id="drawer" hidden>
     <div class="backdrop" data-close></div>
     <div class="drawer-body" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
