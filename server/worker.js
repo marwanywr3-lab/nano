@@ -16,6 +16,7 @@ const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'c
 const DAY = { tokens: 70000, ms: 24 * 60 * 60 * 1000 };
 const MONTH = { tokens: 500000, ms: 30 * 24 * 60 * 60 * 1000 };
 const CHAT_COST = 350; // ordinary talk: half a percent of a day
+const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const RESERVED = ['index', 'app', 's', 'sw', '404', 'style', 'manifest', 'server', 'icon', 'readme', 'nona', 'api', 'admin', 'login'];
 
 export default {
@@ -53,7 +54,7 @@ export default {
     let input;
     try {
       const raw = await request.text();
-      if (raw.length > 400000) return reply(413, { error: 'too_big' });
+      if (raw.length > 4000000) return reply(413, { error: 'too_big' });
       input = JSON.parse(raw);
     } catch { return reply(400, { error: 'bad_request' }); }
 
@@ -62,6 +63,11 @@ export default {
       messages.every((m) => (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string' && m.text) &&
       messages[messages.length - 1].role === 'user';
     if (!valid) return reply(400, { error: 'bad_request' });
+    const files = messages.flatMap((m) => (Array.isArray(m.files) ? m.files : []));
+    if (files.length > 8 || !files.every((f) => f && FILE_TYPES.includes(f.type) && typeof f.data === 'string' && f.data)) return reply(400, { error: 'bad_request' });
+    const fileChars = files.reduce((n, f) => n + f.data.length, 0);
+    const textChars = system.length + messages.reduce((n, m) => n + m.text.length, 0);
+    if (fileChars > 3000000 || textChars > 400000) return reply(413, { error: 'too_big' });
 
     const quota = await quotaOf(env, user);
     if (quota.day.used >= DAY.tokens || quota.month.used >= MONTH.tokens) return reply(429, { error: 'quota', quota: view(quota) });
@@ -80,7 +86,7 @@ export default {
       else return reply(400, { error: 'bad_request' });
       if (!res.ok) return res;
       const out = await res.json();
-      return reply(200, { ...out, quota: view(await spend(env, user, cost(out))) });
+      return reply(200, { ...out, quota: view(await spend(env, user, cost(out, files.length > 0))) });
     } catch {
       return reply(502, { error: 'upstream' });
     }
@@ -95,9 +101,10 @@ async function quotaOf(env, user) {
 }
 
 /** What one answer costs: an app costs its real tokens, talk a small flat amount, a hand-over nothing. */
-function cost({ text = '', used = 0 }) {
+function cost({ text = '', used = 0 }, withFiles) {
   if (/<!doctype html|<html/i.test(text)) return used;
   if (text.includes('[BUILD]') && text.length < 200) return 0;
+  if (withFiles) return Math.max(CHAT_COST, used); // reading pictures and documents costs real tokens
   return text.length <= 6000 ? CHAT_COST : used; // a very long answer is not small talk
 }
 
@@ -226,7 +233,10 @@ async function google(env, system, messages, reply) {
   if (!env.GOOGLE_API_KEY) return reply(503, { error: 'no_key' });
   const body = {
     systemInstruction: { parts: [{ text: system }] },
-    contents: messages.map((m) => ({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: m.text }] })),
+    contents: messages.map((m) => ({
+      role: m.role === 'ai' ? 'model' : 'user',
+      parts: [...(m.files || []).map((f) => ({ inlineData: { mimeType: f.type, data: f.data } })), { text: m.text }]
+    })),
     generationConfig: { maxOutputTokens: 40000, thinkingConfig: { thinkingLevel: 'medium' } }
   };
   let status = 502;
@@ -253,7 +263,12 @@ async function claude(env, model, system, messages, reply) {
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.CLAUDE_API_KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model, system, max_tokens: 24000, output_config: { effort: 'medium' },
-      messages: messages.map((m) => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }))
+      messages: messages.map((m) => ({
+        role: m.role === 'ai' ? 'assistant' : 'user',
+        content: m.files && m.files.length
+          ? [...m.files.map((f) => ({ type: f.type === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type: f.type, data: f.data } })), { type: 'text', text: m.text }]
+          : m.text
+      }))
     })
   });
   if (!res.ok) {

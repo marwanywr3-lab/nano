@@ -1,0 +1,246 @@
+/* Attachments: photos, videos, files and the camera. Loaded before app.js, which hands over its helpers. */
+let $, h, t, toast, uid;
+const ATTACH = { max: 4, side: 1280, frames: 4, pdfBytes: 1500000, textBytes: 300000, textChars: 20000, budget: 2400000, parts: 8 };
+const pending = { composer: [], ideaForm: [] };
+const fileCache = new Map(); // full data of this session's attachments, also kept in IndexedDB
+let preparing = 0;
+
+/* ---------- storage: full files stay on this device; projects only carry small previews ---------- */
+function filesDb(mode, run) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('nona-files', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('files');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('files', mode);
+      const req = run(tx.objectStore('files'));
+      tx.oncomplete = () => { open.result.close(); resolve(req && req.result); };
+      tx.onerror = () => { open.result.close(); reject(tx.error); };
+    };
+  });
+}
+async function keepFile(a) {
+  fileCache.set(a.id, a);
+  try { await filesDb('readwrite', (s) => s.put({ parts: a.parts, text: a.text }, a.id)); } catch (err) { console.warn('attach', err); }
+}
+async function findFile(id) {
+  if (fileCache.has(id)) return fileCache.get(id);
+  try { return (await filesDb('readonly', (s) => s.get(id))) || null; } catch { return null; }
+}
+function forgetFiles(project) {
+  const ids = project.messages.flatMap((m) => (m.files || []).map((f) => f.id));
+  ids.forEach((id) => fileCache.delete(id));
+  if (ids.length) filesDb('readwrite', (s) => { ids.forEach((id) => s.delete(id)); }).catch(() => {});
+}
+
+/* ---------- preparing ---------- */
+const base64Of = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(',')[1]);
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
+function shrink(source, width, height, side, quality) {
+  const scale = Math.min(1, side / Math.max(width, height));
+  const canvas = h('canvas', { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+const jpegPart = (url) => ({ type: 'image/jpeg', data: url.split(',')[1] });
+
+async function fromImage(file) {
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const full = shrink(image, image.width, image.height, ATTACH.side, 0.75);
+  return { kind: 'image', thumb: shrink(image, image.width, image.height, 160, 0.6), parts: [jpegPart(full)] };
+}
+
+/** A video is sent as a few still pictures spread over it (no sound). */
+async function fromVideo(file) {
+  const video = h('video', { muted: true, playsinline: true, preload: 'auto' });
+  video.muted = true;
+  const url = URL.createObjectURL(file);
+  const wait = (event) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('video timeout')), 15000);
+    video.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once: true });
+    video.addEventListener('error', () => { clearTimeout(timer); reject(new Error('video')); }, { once: true });
+  });
+  try {
+    const ready = wait('loadeddata');
+    video.src = url;
+    video.load();
+    await ready;
+    // Recordings made in a browser report no length until the end has been visited.
+    if (!Number.isFinite(video.duration)) { const found = wait('seeked'); video.currentTime = 1e7; await found; }
+    const length = Number.isFinite(video.duration) ? video.duration : 0;
+    const parts = [];
+    let thumb = '';
+    for (let i = 0; i < ATTACH.frames; i++) {
+      const seeked = wait('seeked');
+      video.currentTime = length * (i + 0.5) / ATTACH.frames;
+      await seeked;
+      if (!video.videoWidth) throw new Error('video');
+      parts.push(jpegPart(shrink(video, video.videoWidth, video.videoHeight, 768, 0.65)));
+      if (!i) thumb = shrink(video, video.videoWidth, video.videoHeight, 160, 0.6);
+    }
+    return { kind: 'video', thumb, parts };
+  } finally {
+    URL.revokeObjectURL(url);
+    video.removeAttribute('src');
+  }
+}
+
+async function prepare(file) {
+  const base = { id: uid(), name: (file.name || 'file').slice(0, 80) };
+  if (file.type.startsWith('image/')) return { ...base, ...(await fromImage(file)) };
+  if (file.type.startsWith('video/')) return { ...base, ...(await fromVideo(file)) };
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    if (file.size > ATTACH.pdfBytes) throw new Error('fileBig');
+    return { ...base, kind: 'pdf', parts: [{ type: 'application/pdf', data: await base64Of(file) }] };
+  }
+  if (file.size > ATTACH.textBytes) throw new Error('fileBig');
+  const text = await file.text();
+  if (text.includes('\u0000') || text.includes('�')) throw new Error('fileType');
+  return { ...base, kind: 'text', parts: [], text: text.slice(0, ATTACH.textChars) };
+}
+
+async function addFiles(formId, files) {
+  for (const file of files) {
+    if (pending[formId].length + preparing >= ATTACH.max) { toast(t('fileMany')); break; }
+    preparing++;
+    renderPending(formId);
+    try {
+      pending[formId].push(await prepare(file));
+    } catch (err) {
+      console.warn('attach', err);
+      toast(t(err.message === 'fileBig' || err.message === 'fileType' ? err.message : 'fileBad'));
+    } finally {
+      preparing--;
+      renderPending(formId);
+    }
+  }
+}
+
+/** Hands the waiting attachments to a message being sent: stores them and returns what the project keeps. */
+async function takeFiles(formId) {
+  const list = pending[formId].splice(0);
+  renderPending(formId);
+  await Promise.all(list.map(keepFile));
+  return list.map((a) => ({ id: a.id, kind: a.kind, name: a.name, thumb: a.thumb || '' }));
+}
+
+/** What each recent message adds for the engine. The newest files come first while there is room. */
+async function loadAttachments(messages) {
+  const out = new Map();
+  let budget = ATTACH.budget;
+  let count = ATTACH.parts;
+  let chars = 60000;
+  for (const m of [...messages].reverse()) {
+    if (!m.files || !m.files.length) continue;
+    const notes = [];
+    const media = [];
+    for (const f of m.files) {
+      const full = await findFile(f.id);
+      const size = full ? full.parts.reduce((n, x) => n + x.data.length, 0) : 0;
+      if (!full || size > budget || full.parts.length > count || (full.text || '').length > chars) {
+        notes.push(`[Attached ${f.kind} "${f.name}": its content is no longer available here.]`);
+        continue;
+      }
+      budget -= size;
+      count -= full.parts.length;
+      media.push(...full.parts);
+      if (f.kind === 'text') { chars -= full.text.length; notes.push(`[Attached file "${f.name}"]\n${full.text}\n[End of file]`); }
+      else if (f.kind === 'video') notes.push(`[Attached video "${f.name}": ${full.parts.length} still frames from it, in order. No sound.]`);
+      else notes.push(`[Attached ${f.kind} "${f.name}"]`);
+    }
+    out.set(m, { notes: notes.join('\n'), media });
+  }
+  return out;
+}
+
+/* ---------- the + button, previews and camera ---------- */
+const chipIcon = { pdf: '📕', text: '📄', video: '🎬', image: '🖼️' };
+const fileChip = (f) => (f.thumb
+  ? h('span', { class: 'chip-pic' }, h('img', { src: f.thumb, alt: f.name }), f.kind === 'video' ? h('span', { class: 'chip-play', 'aria-hidden': 'true' }, '▶') : null)
+  : h('span', { class: 'chip-doc' }, chipIcon[f.kind], h('bdi', {}, f.name)));
+
+function renderPending(formId) {
+  const tray = document.querySelector(`#${formId} .tray`);
+  tray.replaceChildren(
+    ...pending[formId].map((a) => h('span', { class: 'chip' }, fileChip(a),
+      h('button', { type: 'button', class: 'chip-x', 'aria-label': t('remove'), onclick: () => { pending[formId].splice(pending[formId].indexOf(a), 1); renderPending(formId); } }, '×'))),
+    ...(preparing ? [h('span', { class: 'chip chip-busy' }, h('span', { class: 'pulse-cloud', 'aria-hidden': 'true' }), t('filePreparing'))] : []));
+  tray.hidden = !tray.childElementCount;
+}
+
+let cameraStream = null;
+let cameraFacing = 'environment';
+function stopCamera() {
+  if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+  cameraStream = null;
+}
+async function startCamera() {
+  stopCamera();
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cameraFacing, width: { ideal: 1920 } }, audio: false });
+  if (!$('camera').open) { stream.getTracks().forEach((track) => track.stop()); return; }
+  cameraStream = stream;
+  $('cameraView').srcObject = stream;
+}
+async function openCamera(formId, fallback) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fallback.click(); return; }
+  const dialog = $('camera');
+  dialog.dataset.form = formId;
+  dialog.showModal();
+  try { await startCamera(); }
+  catch (err) { console.warn('camera', err); dialog.close(); toast(t('cameraFail')); }
+}
+
+function initAttach(helpers) {
+  ({ $, h, t, toast, uid } = helpers);
+  for (const formId of ['composer', 'ideaForm']) {
+    const form = $(formId);
+    const picker = (accept, extra = {}) => h('input', { type: 'file', accept, hidden: true, ...extra, onchange: (e) => { const files = [...e.target.files]; e.target.value = ''; addFiles(formId, files); } });
+    const media = picker('image/*,video/*', { multiple: true });
+    const docs = picker('.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.xml,.yml,.yaml,.log,.srt,application/pdf,text/*', { multiple: true });
+    const shot = picker('image/*', { capture: 'environment' });
+    const menu = h('div', { class: 'attach-menu', hidden: true });
+    const close = () => { menu.hidden = true; plus.setAttribute('aria-expanded', 'false'); };
+    const item = (icon, key, run) => h('button', { type: 'button', onclick: () => { close(); run(); } }, h('span', { 'aria-hidden': 'true' }, icon), h('span', { 'data-i18n': key }, t(key)));
+    menu.append(item('🖼️', 'addMedia', () => media.click()), item('📄', 'addFile', () => docs.click()), item('📷', 'addCamera', () => openCamera(formId, shot)));
+    const plus = h('button', { type: 'button', class: 'attach-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('attach'), 'data-i18n-label': 'attach', onclick: () => { menu.hidden = !menu.hidden; plus.setAttribute('aria-expanded', String(!menu.hidden)); } }, '+');
+    const box = h('div', { class: 'attach' }, plus, menu, media, docs, shot);
+    const area = form.querySelector('textarea');
+    form.prepend(h('div', { class: 'tray', hidden: true }));
+    area.before(box);
+    document.addEventListener('click', (e) => { if (!box.contains(e.target)) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    area.addEventListener('paste', (e) => {
+      const files = [...(e.clipboardData ? e.clipboardData.files : [])];
+      if (files.length) { e.preventDefault(); addFiles(formId, files); }
+    });
+  }
+  // The idea box keeps its + beside the start button.
+  const start = $('ideaForm').querySelector('.gen');
+  const row = h('div', { class: 'idea-actions' });
+  start.before(row);
+  row.append($('ideaForm').querySelector('.attach'), start);
+
+  const dialog = $('camera');
+  dialog.addEventListener('close', stopCamera);
+  $('cameraClose').addEventListener('click', () => dialog.close());
+  $('cameraFlip').addEventListener('click', () => {
+    cameraFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+    startCamera().catch(() => toast(t('cameraFail')));
+  });
+  $('cameraShot').addEventListener('click', () => {
+    const view = $('cameraView');
+    if (!view.videoWidth) return;
+    const canvas = h('canvas', { width: view.videoWidth, height: view.videoHeight });
+    canvas.getContext('2d').drawImage(view, 0, 0);
+    const formId = dialog.dataset.form;
+    canvas.toBlob((blob) => { if (blob) addFiles(formId, [new File([blob], 'camera.jpg', { type: 'image/jpeg' })]); }, 'image/jpeg', 0.9);
+    dialog.close();
+  });
+}

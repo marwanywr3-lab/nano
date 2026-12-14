@@ -114,6 +114,15 @@
     <button class="pill primary" type="button" id="authRetry" data-i18n="authRetry" hidden></button>
   </div>
 
+  <dialog class="camera" id="camera">
+    <video id="cameraView" autoplay playsinline muted></video>
+    <div class="camera-bar">
+      <button class="pill ghost" id="cameraClose" type="button" data-i18n="close"></button>
+      <button class="camera-shot" id="cameraShot" type="button" aria-label="Capture"></button>
+      <button class="pill ghost" id="cameraFlip" type="button" aria-label="Flip camera">🔄</button>
+    </div>
+  </dialog>
+
   <dialog class="notice consent" id="consent" aria-labelledby="consentTitle">
     <img src="./icon-192.png" alt="" width="84" height="84">
     <form method="dialog">
@@ -227,6 +236,7 @@
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="./jszip.min.js"></script>
+  <script src="./attach.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
