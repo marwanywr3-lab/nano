@@ -65,7 +65,7 @@ Never commit a key to the repository.
 
 ## Daily quota
 
-- 70,000 tokens per 24 hours per device, shown only as a percentage. Change `dailyTokens` in `app.js`.
+- 50,000 tokens per 24 hours per device, shown only as a percentage. Change `dailyTokens` in `app.js`.
 - To reset everyone to 100%, rename the `usage.v2` storage key in `app.js`.
 
 **This is a convenience limit, not security.** It runs in the browser; the server's daily request cap

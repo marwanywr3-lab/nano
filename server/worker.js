@@ -13,9 +13,9 @@ const ISSUER = 'https://open-goldfish-2410.clerk.accounts.dev'; // Clerk: who si
 const GOOGLE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'claude-sonnet-5-5' to open it
 // Each account's allowance, counted here so it is the same on every device.
-const DAY = { tokens: 70000, ms: 24 * 60 * 60 * 1000 };
+const DAY = { tokens: 50000, ms: 24 * 60 * 60 * 1000 };
 const MONTH = { tokens: 260000, ms: 30 * 24 * 60 * 60 * 1000 };
-const CHAT_COST = 350; // ordinary talk: half a percent of a day
+const CHAT_COST = 250; // ordinary talk: half a percent of a day
 const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const RESERVED = ['index', 'app', 's', 'sw', '404', 'style', 'manifest', 'server', 'icon', 'readme', 'nona', 'api', 'admin', 'login'];
 
