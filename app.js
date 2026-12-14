@@ -1054,6 +1054,14 @@ const AUTH_TEXT = {
   signUp: { start: { title: 'Create your account' } }
 };
 
+/** The waiting screen shows the signed-in person's picture instead of the cloud. */
+function showAvatar(user) {
+  const img = $('authCloud');
+  if (!img || !user || !user.imageUrl) return;
+  img.src = user.imageUrl;
+  img.classList.add('avatar');
+}
+
 async function startAccount() {
   if (!CONFIG.clerkKey) return;
   const status = $('authStatus');
@@ -1070,7 +1078,9 @@ async function startAccount() {
     const clerk = window.Clerk;
     await clerk.load({ localization: AUTH_TEXT, ...(window.__internal_ClerkUICtor ? { ui: { ClerkUI: window.__internal_ClerkUICtor } } : {}) });
     status.textContent = '';
+    showAvatar(clerk.user);
     const enter = () => {
+      showAvatar(clerk.user);
       state.profile = profileOf(clerk.user);
       state.consented = !!(store.get('consent.' + clerk.user.id, false) || (clerk.user.unsafeMetadata && clerk.user.unsafeMetadata.privacy));
       useAccount(clerk.user.id);

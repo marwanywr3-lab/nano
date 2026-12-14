@@ -278,6 +278,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 .agree a { color: inherit; font-weight: 700; }
 .consent button:disabled { opacity: .45; cursor: default; }
 .auth-legal { margin: 0; max-width: 22rem; font-size: .8rem; color: #5b6b85; }
+.auth-cloud.avatar { border-radius: 50%; object-fit: cover; box-shadow: 0 6px 18px rgba(30, 60, 110, .18); }
 .site-foot { display: flex; justify-content: center; padding: 0 1rem 1rem; }
 .site-foot p { margin: 0; padding: .5rem 1rem; border-radius: 999px; background: rgba(15, 23, 42, .7); color: #f1f5f9; font-size: .8rem; }
 .site-foot a { color: #ffffff; font-weight: 700; }
