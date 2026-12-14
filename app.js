@@ -4,7 +4,8 @@
 
 /* ============ Config ============ */
 const CONFIG = {
-  model: 'gemini-3.5-flash-lite',
+  // Tried in order: the next one is used only when the one before is busy or unavailable.
+  models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'],
   base: 'https://generativelanguage.googleapis.com/v1beta/models/',
   // false = no daily limit (testing). Set back to true to restore it.
   limitEnabled: false,
@@ -294,9 +295,24 @@ function statusToError(status, body) {
   return err;
 }
 
-/** POST with exponential backoff (5s → 10s → 15s) on HTTP 429. */
+/** Sends to the main engine and falls back to the reserves when it is busy. */
 async function postWithRetry(body, key, signal) {
-  const url = CONFIG.base + CONFIG.model + ':generateContent';
+  let failure;
+  for (let i = 0; i < CONFIG.models.length; i++) {
+    try {
+      return await postToModel(CONFIG.models[i], structuredClone(body), key, signal, i === CONFIG.models.length - 1);
+    } catch (err) {
+      if (!['errRate', 'errServer', 'errModel'].includes(err.code)) throw err;
+      // A reserve that doesn't exist must not hide why the main engine failed.
+      if (!failure || err.code !== 'errModel') failure = err;
+    }
+  }
+  throw failure;
+}
+
+/** Exponential backoff (5s → 10s → 15s) on HTTP 429; server overload gets one quick retry. */
+async function postToModel(model, body, key, signal, isLast) {
+  const url = CONFIG.base + model + ':generateContent';
   for (let attempt = 0; ; attempt++) {
     let res;
     try {
@@ -308,7 +324,9 @@ async function postWithRetry(body, key, signal) {
     }
     if (res.ok) return res.json();
     const text = await res.text().catch(() => '');
-    if ([429, 500, 503, 504].includes(res.status) && attempt < CONFIG.retryDelays.length) {
+    const busy = [500, 503, 504].includes(res.status);
+    const limit = busy && !isLast ? 1 : CONFIG.retryDelays.length;
+    if ((busy || res.status === 429) && attempt < limit) {
       state.busyText = t('breath');
       if ($('busyText')) $('busyText').textContent = state.busyText;
       await sleep(CONFIG.retryDelays[attempt], signal);
@@ -345,7 +363,7 @@ async function generate({ system, contents, signal }) {
 
 async function testKey(key) {
   let res;
-  try { res = await fetch(CONFIG.base + CONFIG.model, { headers: { 'x-goog-api-key': key } }); }
+  try { res = await fetch(CONFIG.base + CONFIG.models[0], { headers: { 'x-goog-api-key': key } }); }
   catch { throw new EngineError('errNet'); }
   if (!res.ok) throw statusToError(res.status, await res.text().catch(() => ''));
 }
