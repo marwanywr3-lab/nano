@@ -103,8 +103,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineMax: 'الأقوى · يستهلك أكثر', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { engineSaver: 'Fast and light', enginePro: 'Smarter', engineMax: 'Strongest · uses more', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -562,7 +562,7 @@ async function publishSite(p) {
     $('linkInput').value = url;
     $('visitLink').href = url;
     $('shareBtn').hidden = !navigator.share;
-    $('publishModal').hidden = false;
+    showLayer('publishModal');
   } catch (err) {
     console.error(err);
     toast(t(err.code === 'tooBig' || err.code === 'errDaily' ? err.code : 'publishFail'));
@@ -640,6 +640,10 @@ function renderChat(p) {
     if (state.error && state.error.id === p.id) nodes.push(h('div', { class: 'msg-retry status bad', dir: 'auto' }, state.error.text));
     nodes.push(h('div', { class: 'msg-retry' }, btn(t('retry'), 'ghost gen', () => answer(p))));
   }
+  const seen = box.dataset.project === p.id ? Number(box.dataset.count) : 0;
+  nodes.forEach((n, i) => { if (i >= seen) n.classList.add('enter'); });
+  box.dataset.project = p.id;
+  box.dataset.count = nodes.length;
   box.replaceChildren(...nodes);
   box.scrollTop = box.scrollHeight;
   $('sendBtn').hidden = !!state.abort;
@@ -690,7 +694,7 @@ function renderApp(p) {
 function renderHistory() {
   const ul_ = $('historyList');
   if (!state.projects.length) { ul_.replaceChildren(h('li', { class: 'muted' }, t('noProjects'))); return; }
-  ul_.replaceChildren(...state.projects.map((p) => h('li', {},
+  ul_.replaceChildren(...state.projects.map((p, i) => h('li', { style: `--i:${Math.min(i, 8)}` },
     h('button', { type: 'button', class: 'open', onclick: () => openProject(p.id) },
       h('strong', { dir: 'auto' }, p.title), h('br'),
       h('span', { class: 'muted small' }, new Date(p.created).toLocaleDateString(state.lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB'))),
@@ -717,6 +721,7 @@ function refresh() {
     else { $('appPane').replaceChildren(); delete $('appPane').dataset.key; }
   }
   if (!$('drawer').hidden) renderHistory();
+  renderEngines();
   renderUsage();
   renderQuotaCard();
 }
@@ -737,6 +742,62 @@ function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
 }
 
+/* ============ Panels with open and close motion ============ */
+const closing = new Map();
+function showLayer(id) {
+  clearTimeout(closing.get(id));
+  $(id).classList.remove('closing');
+  $(id).hidden = false;
+}
+function hideLayer(id) {
+  const el = $(id);
+  if (el.hidden || el.classList.contains('closing')) return;
+  el.classList.add('closing');
+  closing.set(id, setTimeout(() => { el.hidden = true; el.classList.remove('closing'); }, 240));
+}
+
+/* ============ Engine picker ============ */
+const ENGINES = [
+  { id: 'saver', name: 'nona saver', note: 'engineSaver' },
+  { id: 'pro', name: 'nona pro', note: 'enginePro' },
+  { id: 'max', name: 'nona max', note: 'engineMax' }
+];
+const currentEngine = () => ENGINES.find((e) => e.id === store.get('engine', 'saver')) || ENGINES[0];
+
+function renderEngines() {
+  const now = currentEngine();
+  document.querySelectorAll('.picker').forEach((picker) => {
+    const label = picker.querySelector('.picker-name');
+    if (label.textContent !== now.name) {
+      label.textContent = now.name;
+      label.classList.remove('swap');
+      void label.offsetWidth; // restarts the animation
+      label.classList.add('swap');
+    }
+    picker.querySelector('.picker-menu').replaceChildren(...ENGINES.map((e) => h('button', {
+      type: 'button', role: 'menuitemradio', 'aria-checked': String(e.id === now.id),
+      onclick: () => { store.set('engine', e.id); closePickers(); renderEngines(); }
+    }, h('strong', { dir: 'ltr' }, e.name), h('span', { class: 'muted small' }, t(e.note)))));
+    picker.querySelector('.picker-btn').disabled = !usesServer();
+  });
+}
+function closePickers(except) {
+  document.querySelectorAll('.picker.open').forEach((p) => {
+    if (p === except) return;
+    p.classList.remove('open');
+    p.querySelector('.picker-btn').setAttribute('aria-expanded', 'false');
+  });
+}
+function initPickers() {
+  document.querySelectorAll('.picker-btn').forEach((b) => b.addEventListener('click', () => {
+    const picker = b.closest('.picker');
+    closePickers(picker);
+    b.setAttribute('aria-expanded', String(picker.classList.toggle('open')));
+  }));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.picker')) closePickers(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePickers(); });
+}
+
 /* ============ Dialogs ============ */
 let askDone = null;
 function ask({ title, value, ok }) {
@@ -745,12 +806,12 @@ function ask({ title, value, ok }) {
   input.hidden = value === undefined;
   input.value = value || '';
   $('askOk').textContent = ok;
-  $('askModal').hidden = false;
+  showLayer('askModal');
   (value === undefined ? $('askOk') : input).focus();
   return new Promise((resolve) => { askDone = resolve; });
 }
 function closeAsk(result) {
-  $('askModal').hidden = true;
+  hideLayer('askModal');
   if (askDone) askDone(result);
   askDone = null;
 }
@@ -773,7 +834,7 @@ async function deleteProject(p) {
 }
 
 function closeOverlays() {
-  ['drawer', 'settingsModal', 'installModal', 'publishModal'].forEach((id) => { $(id).hidden = true; });
+  ['drawer', 'settingsModal', 'installModal', 'publishModal'].forEach(hideLayer);
   if (!$('askModal').hidden) closeAsk(null);
 }
 
@@ -793,7 +854,7 @@ function openSettings() {
   $('keyInput').type = 'password';
   $('keyToggle').textContent = t('show');
   setKeyStatus('');
-  $('settingsModal').hidden = false;
+  showLayer('settingsModal');
 }
 
 /* ============ Install (PWA) ============ */
@@ -809,7 +870,7 @@ async function install() {
     return;
   }
   $('installSteps').replaceChildren(...t(isIOS() ? 'iosSteps' : 'otherSteps').map((s) => h('li', {}, s)));
-  $('installModal').hidden = false;
+  showLayer('installModal');
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -828,10 +889,11 @@ function bind() {
   $('homeBtn').addEventListener('click', goHome);
   $('newBtn').addEventListener('click', goHome);
   $('installBtn').addEventListener('click', install);
-  $('historyBtn').addEventListener('click', () => { renderHistory(); $('drawer').hidden = false; });
+  $('historyBtn').addEventListener('click', () => { renderHistory(); showLayer('drawer'); });
   $('settingsBtn').addEventListener('click', openSettings);
   $('renameBtn').addEventListener('click', () => renameProject(current()));
   $('stopBtn').addEventListener('click', () => state.abort?.abort());
+  initPickers();
   $('composer').addEventListener('submit', (e) => {
     e.preventDefault();
     const p = current();
@@ -877,7 +939,7 @@ function bind() {
 
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => {
     const host = el.closest('.modal, .drawer');
-    if (host.id === 'askModal') closeAsk(null); else host.hidden = true;
+    if (host.id === 'askModal') closeAsk(null); else hideLayer(host.id);
   }));
   $('askForm').addEventListener('submit', (e) => {
     e.preventDefault();
