@@ -150,6 +150,12 @@ async function sync(request, env, user, reply) {
     if (raw.length > 8000000) return reply(413, { error: 'too_big' });
     input = JSON.parse(raw);
   } catch { return reply(400, { error: 'bad_request' }); }
+  // Links of deleted projects stop working. The token proves the caller published them.
+  for (const u of Array.isArray(input.unpublish) ? input.unpublish.slice(0, 50) : []) {
+    if (!u || !/^[a-z0-9-]{2,34}$/.test(u.slug) || typeof u.token !== 'string') continue;
+    const app = await env.USAGE.get('app:' + u.slug, 'json');
+    if (app && app.token === u.token) await env.USAGE.delete('app:' + u.slug);
+  }
   const stored = await env.USAGE.get('u:' + user);
   const saved = stored ? JSON.parse(stored) : { projects: [], deleted: {} };
   const deleted = { ...saved.deleted, ...(input.deleted || {}) };

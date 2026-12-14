@@ -36,7 +36,7 @@ const I18N = {
     examples: ['متجر تمور فاخرة للهدايا', 'تطبيق يربط الطلاب بمعلمين خصوصيين', 'غسيل سيارات متنقل بالحجز'],
     ideaShort: 'اكتب فكرتك بجملة على الأقل.',
     rename: 'تغيير الاسم', newProject: 'مشروع جديد', remove: 'حذف', open: 'فتح', save: 'حفظ', cancel: 'إلغاء', gotIt: 'تمام',
-    noProjects: 'ما عندك مشاريع محفوظة إلى الآن.', renameTitle: 'الاسم الجديد للمشروع', deleteTitle: 'تحذف «{n}» نهائياً؟',
+    noProjects: 'ما عندك مشاريع محفوظة إلى الآن.', renameTitle: 'الاسم الجديد للمشروع', deleteTitle: 'تحذف «{n}» نهائياً؟', deletePubTitle: 'تحذف «{n}» نهائياً؟ ورابطه المنشور بيوقف.',
     tabs: ['الاسم', 'الهوية', 'الخطة', 'الموقع'],
     stageTitle: ['الاسم والاستراتيجية', 'الهوية البصرية', 'خطة العمل المختصرة', 'الموقع المباشر'],
     stageText: ['ثلاثة أسماء وشعار لفظي وجمهور وقيمة مضافة.', 'ألوان من السماء، خطوط، وشعار SVG مخصص.', 'مصدر الدخل، الأسعار، النسخة الأولى، وخطة إطلاق ٧ أيام.', 'صفحة كاملة متجاوبة تقدر تعاينها وتعدلها وتحملها.'],
@@ -69,7 +69,7 @@ const I18N = {
     examples: ['Premium date gift boxes', 'An app matching students with tutors', 'Mobile car wash with booking'],
     ideaShort: 'Describe your idea in at least one sentence.',
     rename: 'Rename', newProject: 'New project', remove: 'Delete', open: 'Open', save: 'Save', cancel: 'Cancel', gotIt: 'Got it',
-    noProjects: 'No saved projects yet.', renameTitle: 'New project name', deleteTitle: 'Delete “{n}” permanently?',
+    noProjects: 'No saved projects yet.', renameTitle: 'New project name', deleteTitle: 'Delete “{n}” permanently?', deletePubTitle: 'Delete “{n}” permanently? Its published link will stop working.',
     tabs: ['Name', 'Identity', 'Plan', 'Website'],
     stageTitle: ['Naming & brand strategy', 'Visual identity', 'Lean business plan', 'Live website'],
     stageText: ['Three names, a slogan, your audience and value proposition.', 'A sky-inspired palette, typography and a custom SVG logo.', 'Revenue model, pricing, MVP scope and a 7-day launch roadmap.', 'A full responsive page you can preview, tweak and download.'],
@@ -729,8 +729,11 @@ async function syncNow() {
   if (!user || !state.consented) return;
   if (state.abort) { scheduleSync(); return; }
   const gone = store.get('deleted.' + user, {});
+  const unpublish = store.get('unpublish.' + user, []);
   try {
-    const out = await serverCall('/sync', store.get('code', ''), { method: 'POST', body: JSON.stringify({ projects: state.projects, deleted: gone }) });
+    const out = await serverCall('/sync', store.get('code', ''), { method: 'POST', body: JSON.stringify({ projects: state.projects, deleted: gone, unpublish }) });
+    // Only forget the ones that were just sent; more may have been added meanwhile.
+    store.set('unpublish.' + user, store.get('unpublish.' + user, []).filter((u) => !unpublish.some((s) => s.slug === u.slug)));
     if (state.user !== user || state.abort) return;
     let changed = false;
     for (const theirs of out.projects) {
@@ -1086,8 +1089,10 @@ async function renameProject(p) {
   refresh();
 }
 async function deleteProject(p) {
-  if (!(await ask({ title: fill(t('deleteTitle'), { n: p.title }), ok: t('remove') }))) return;
+  if (!(await ask({ title: fill(t(p.pub ? 'deletePubTitle' : 'deleteTitle'), { n: p.title }), ok: t('remove') }))) return;
   if (state.busyId === p.id) state.abort?.abort();
+  // Its published link goes too. Kept in a list until the server has heard of it, even if offline now.
+  if (state.user && p.pub) store.set('unpublish.' + state.user, [...store.get('unpublish.' + state.user, []), { slug: p.pub.slug, token: p.pub.token }]);
   if (state.user) store.set('deleted.' + state.user, { ...store.get('deleted.' + state.user, {}), [p.id]: Date.now() });
   state.projects = state.projects.filter((x) => x.id !== p.id);
   store.del('appdata.' + p.id);
