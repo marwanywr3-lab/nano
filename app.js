@@ -183,7 +183,8 @@ async function sha256(text) {
 /* ============ API key & quota ============ */
 const getKey = () => store.get('apiKey', '');
 const getKeyId = () => (state.user ? state.user : store.get('keyId', 'none'));
-const isUnlimited = () => !CONFIG.limitEnabled;
+// The server decides who has no limit; this only changes what the meter shows.
+const isUnlimited = () => !CONFIG.limitEnabled || store.get('unlimited.' + getKeyId(), false) === true;
 
 async function saveKey(key) {
   store.set('keyId', (await sha256(key)).slice(0, 16));
@@ -223,6 +224,7 @@ function addUsage(tokens, keyId) {
 /** The server counts usage per account; this device only keeps a copy to show. */
 function applyQuota(quota, keyId = getKeyId()) {
   if (!quota) return;
+  store.set('unlimited.' + keyId, !!quota.unlimited);
   const put = (name, r, span) => {
     const all = store.get(name, {});
     all[keyId] = r.used ? { start: Date.now() + r.resetIn - span, used: r.used } : { start: 0, used: 0 };

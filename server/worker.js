@@ -46,7 +46,9 @@ export default {
     // Everything below needs a signed-in account.
     const user = await signedIn(request, env);
     if (!user) return reply(401, { error: 'login' });
-    if (request.method === 'GET' && path === '/quota') return reply(200, { quota: view(await quotaOf(env, user)) });
+    // Accounts listed in the UNLIMITED_USERS variable have no limits.
+    const free = String(env.UNLIMITED_USERS || '').split(/[\s,]+/).includes(user);
+    if (request.method === 'GET' && path === '/quota') return reply(200, { quota: { ...view(await quotaOf(env, user)), unlimited: free } });
     if (request.method === 'POST' && path === '/sync') return sync(request, env, user, reply);
     if (request.method === 'POST' && path === '/publish') return publish(request, env, reply);
     if (request.method !== 'POST' || path !== '/chat') return reply(404, { error: 'not_found' });
@@ -70,9 +72,9 @@ export default {
     if (fileChars > 3000000 || textChars > 400000) return reply(413, { error: 'too_big' });
 
     const quota = await quotaOf(env, user);
-    if (quota.day.used >= DAY.tokens || quota.month.used >= MONTH.tokens) return reply(429, { error: 'quota', quota: view(quota) });
+    if (!free && (quota.day.used >= DAY.tokens || quota.month.used >= MONTH.tokens)) return reply(429, { error: 'quota', quota: view(quota) });
 
-    if (env.USAGE) {
+    if (env.USAGE && !free) {
       const day = 'day:' + new Date().toISOString().slice(0, 10);
       const count = Number(await env.USAGE.get(day)) || 0;
       if (count >= (Number(env.DAILY_LIMIT) || 30)) return reply(429, { error: 'daily_limit' });
@@ -86,7 +88,8 @@ export default {
       else return reply(400, { error: 'bad_request' });
       if (!res.ok) return res;
       const out = await res.json();
-      return reply(200, { ...out, quota: view(await spend(env, user, cost(out, files.length > 0))) });
+      const after = await spend(env, user, free ? 0 : cost(out, files.length > 0));
+      return reply(200, { ...out, quota: { ...view(after), unlimited: free } });
     } catch {
       return reply(502, { error: 'upstream' });
     }
