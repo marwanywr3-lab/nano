@@ -382,6 +382,39 @@ async function testKey(key) {
 }
 
 /* ============ Chat ============ */
+/* ============ Design library ============ */
+const DESIGN_GUIDE = `
+
+Design: every app must look like the work of an expert product designer.
+Pick ONE style from the library and apply it consistently. Choose it in this order: (1) the style or website the user names, in Arabic or English; (2) the colors the user mentions: build the palette around exactly those colors and take the style that suits them; (3) otherwise the style that fits the app's purpose. Do not default to white with green buttons.
+
+Style library (name / Arabic names / recipe):
+- Minimal (بسيط، أنيق، مثل أبل): #fbfbfd bg, #1d1d1f text, one blue accent, very large headings, lots of space, radius 18px.
+- Gradient SaaS (متدرج، مثل Stripe): white bg, indigo-violet-cyan flowing gradient hero, layered soft shadows, radius 12px.
+- Dark precision (داكن احترافي، مثل Linear): #0b0c10 bg, 1px #23252d borders, violet glow accent, dense and crisp, radius 8px.
+- Friendly cards (ودود، مثل Airbnb): white, warm coral accent, big rounded cards 16px, soft hover lift.
+- Calm workspace (مرتب، مثل Notion): off-white #f7f6f3, black text, hairline dividers, emoji icons, almost no shadow.
+- Media dark (ليلي موسيقي، مثل Spotify): #121212 bg, #1f1f1f cards, one vivid green accent, pill buttons, bold titles.
+- Glassmorphism (زجاجي، شفاف): colorful blurred bg, translucent panels with backdrop-filter blur(18px), thin white border.
+- Neumorphism (ناعم بارز): one soft gray surface, paired light and dark shadows, radius 20px. Keep text contrast high.
+- Claymorphism (طيني، منفوخ): pastel colors, puffy shapes, inner and outer shadows, radius 28px.
+- Neubrutalism (جريء، حدود سوداء): flat loud colors, 3px black borders, hard offset shadows, heavy type.
+- Bento grid (بينتو، مربعات): tiles of different sizes in a grid, one idea per tile, radius 24px.
+- Material (ماتيريال، مثل قوقل): tonal surfaces, floating action button, ripple feedback, clear elevation.
+- Editorial (مجلة، فخم): cream bg, serif headings (Amiri), thin rules, wide margins.
+- Luxury (فخم، ملكي): near-black bg, gold #c8a45d accents, thin lines, generous letter and line spacing.
+- Neon cyberpunk (نيون، سايبر): deep navy-black, cyan and magenta glow, angled corners, subtle scanlines.
+- Retro pixel (ريترو، بكسل): limited 8-bit palette, pixel borders, stepped animations.
+- Playful game (ألعاب، مرح): saturated colors, chunky 3D buttons that press down, bounce, confetti on win.
+- Kids (أطفال): bright primaries, huge touch targets, round shapes, friendly inline SVG characters.
+- Nature (طبيعي، هادي): sand, sage and forest tones, organic blob shapes, slow gentle motion.
+- Heritage (تراثي، سعودي): sand, deep green and terracotta, geometric Sadu patterns drawn in SVG.
+
+Colors: black+gold = Luxury; black+neon = Neon cyberpunk; black alone = Dark precision; pink or pastel = Claymorphism; beige or brown = Editorial or Nature; loud yellow = Neubrutalism; blue+purple = Gradient SaaS.
+
+Craft rules: define the palette as CSS variables; Arabic font such as IBM Plex Sans Arabic, Tajawal or Cairo from Google Fonts with a clear size scale; 8px spacing rhythm; touch targets at least 44px; readable contrast; inline SVG icons; short smooth transitions; hover, pressed and focus states; a designed empty state.
+The website names describe a general mood only: never copy a company's logo, name, artwork or page.`;
+
 const SYSTEM = `You are nona, a friendly AI assistant in a chat that can also build small web apps.
 
 How to behave:
@@ -399,7 +432,7 @@ When you build or change an app:
 - Save the user's data with localStorage so it is still there next time.
 - Right-to-left layout for Arabic.
 - Do not add any "made with" badge or watermark; the platform adds it.
-- When changing an existing app, keep everything the user did not ask to change.`;
+- When changing an existing app, keep everything the user did not ask to change.` + DESIGN_GUIDE;
 
 function splitReply(text) {
   const fence = text.match(/```(?:html)?\s*(<!doctype html|<html)/i);
