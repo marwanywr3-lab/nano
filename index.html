@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>nona · نونا</title>
+  <meta name="description" content="nona · نونا — ابنِ مشروعك من فكرة إلى موقع / Build your startup from idea to website">
+  <meta name="theme-color" content="#3B96EA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="nona">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><i class="drift d1"></i><i class="drift d2"></i><i class="drift d3"></i></div>
+
+  <header class="topbar">
+    <button class="brand" id="homeBtn" type="button">
+      <img src="./icon-192.png" alt="" width="44" height="44">
+      <span dir="ltr">nona</span>
+    </button>
+
+    <div class="usage" id="usage" tabindex="0" aria-describedby="usageTip">
+      <div class="usage-row"><span id="usageLabel"></span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="usageBar"><b id="usageFill"></b></div>
+      <div class="tip" role="tooltip" id="usageTip">
+        <span data-i18n="dailyReset"></span>
+        <strong id="countdown" dir="ltr">24:00:00</strong>
+      </div>
+    </div>
+
+    <nav class="actions">
+      <button class="pill primary install" id="installBtn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+        <span data-i18n="install"></span>
+      </button>
+      <button class="iconbtn" id="historyBtn" type="button" data-i18n-label="projects">
+        <svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2.5h6a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
+      </button>
+      <button class="iconbtn text" id="langBtn" type="button" data-i18n-label="switchLang"></button>
+      <button class="iconbtn" id="themeBtn" type="button" data-i18n-label="theme">
+        <svg viewBox="0 0 24 24" class="moon"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+        <svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="iconbtn" id="settingsBtn" type="button" data-i18n-label="settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="sheet">
+    <div id="quotaSlot"></div>
+
+    <section id="homeView" class="home">
+      <img class="mascot float" src="./icon.png" alt="nona" width="220" height="220">
+      <h1 data-i18n="heroTitle"></h1>
+      <p class="lead" data-i18n="heroText"></p>
+      <form id="ideaForm" class="idea glass">
+        <label class="sr" for="ideaInput" data-i18n="ideaLabel"></label>
+        <textarea id="ideaInput" rows="3" maxlength="600" data-i18n-ph="ideaPh"></textarea>
+        <button class="pill primary big gen" type="submit" data-i18n="start"></button>
+      </form>
+      <div class="chips" id="chips"></div>
+      <div class="engine"><span class="pulse-cloud" aria-hidden="true"></span><span dir="ltr">nona saver</span></div>
+    </section>
+
+    <section id="workView" class="work" hidden>
+      <div class="work-head">
+        <div>
+          <h2 id="projectTitle"></h2>
+          <p class="muted" id="projectIdea" dir="auto"></p>
+        </div>
+        <div class="row">
+          <button class="pill ghost" id="renameBtn" type="button" data-i18n="rename"></button>
+          <button class="pill ghost" id="newBtn" type="button" data-i18n="newProject"></button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="panel" class="panel" role="tabpanel"></div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="drawer" hidden>
+    <div class="backdrop" data-close></div>
+    <div class="drawer-body" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="modal-head">
+        <h3 id="drawerTitle" data-i18n="projects"></h3>
+        <button class="iconbtn" type="button" data-close data-i18n-label="close">✕</button>
+      </div>
+      <ul id="historyList" class="history"></ul>
+    </div>
+  </aside>
+
+  <div class="modal" id="settingsModal" hidden>
+    <div class="backdrop" data-close></div>
+    <div class="modal-body" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h3 id="settingsTitle" data-i18n="settings"></h3>
+        <button class="iconbtn" type="button" data-close data-i18n-label="close">✕</button>
+      </div>
+      <form id="keyForm" autocomplete="off">
+        <label for="keyInput">nona Engine API Key</label>
+        <div class="field">
+          <input id="keyInput" type="password" dir="ltr" spellcheck="false" autocomplete="off">
+          <button type="button" class="pill ghost" id="keyToggle"></button>
+        </div>
+        <p class="muted small" data-i18n="keyNote"></p>
+        <div class="row">
+          <button class="pill primary" type="submit" data-i18n="save"></button>
+          <button class="pill ghost" type="button" id="testBtn" data-i18n="test"></button>
+          <button class="pill danger" type="button" id="removeKeyBtn" data-i18n="removeKey"></button>
+        </div>
+        <p class="status" id="keyStatus" role="status"></p>
+      </form>
+      <hr>
+      <form id="ownerForm" autocomplete="off">
+        <label for="ownerInput" data-i18n="ownerLabel"></label>
+        <div class="field">
+          <input id="ownerInput" type="password" dir="ltr" autocomplete="off">
+          <button class="pill ghost" type="submit" data-i18n="unlock"></button>
+        </div>
+        <button class="pill ghost" type="button" id="lockBtn" data-i18n="lock" hidden></button>
+        <p class="status" id="ownerStatus" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="installModal" hidden>
+    <div class="backdrop" data-close></div>
+    <div class="modal-body center" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+      <img class="mascot small float" src="./icon-192.png" alt="">
+      <h3 id="installTitle" data-i18n="installTitle"></h3>
+      <ol class="steps" id="installSteps"></ol>
+      <button class="pill primary" type="button" data-close data-i18n="gotIt"></button>
+    </div>
+  </div>
+
+  <div class="modal" id="publishModal" hidden>
+    <div class="backdrop" data-close></div>
+    <div class="modal-body center" role="dialog" aria-modal="true" aria-labelledby="publishTitle">
+      <h3 id="publishTitle" data-i18n="publishTitle"></h3>
+      <input id="linkInput" type="text" readonly dir="ltr" aria-labelledby="publishTitle">
+      <p class="muted small" data-i18n="publishNote"></p>
+      <div class="row end">
+        <button class="pill ghost" type="button" data-close data-i18n="close"></button>
+        <a class="pill ghost" id="visitLink" target="_blank" rel="noopener" data-i18n="visit"></a>
+        <button class="pill ghost" type="button" id="shareBtn" data-i18n="share"></button>
+        <button class="pill primary" type="button" id="copyBtn" data-i18n="copy"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="askModal" hidden>
+    <div class="backdrop" data-close></div>
+    <form class="modal-body" id="askForm" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+      <h3 id="askTitle"></h3>
+      <input id="askInput" type="text" maxlength="60" dir="auto">
+      <div class="row end">
+        <button class="pill ghost" type="button" data-close data-i18n="cancel"></button>
+        <button class="pill primary" type="submit" id="askOk"></button>
+      </div>
+    </form>
+  </div>
+
+  <div class="busy" id="busy" hidden>
+    <div class="busy-card" role="status" aria-live="polite">
+      <img class="mascot float" src="./icon-192.png" alt="">
+      <div class="engine"><span class="pulse-cloud" aria-hidden="true"></span><span dir="ltr">nona saver</span></div>
+      <p id="busyText"></p>
+      <button class="pill ghost" type="button" id="cancelBtn" data-i18n="cancel"></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="./jszip.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
