@@ -16,6 +16,8 @@ const CONFIG = {
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
   historyMessages: 19,
+  // An ordinary chat message costs this share of the daily limit (two make 1%). Building costs what it really uses.
+  chatShare: 0.005,
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
   serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
   // Clerk publishable key (public by design). Signing in is required when it is set.
@@ -215,7 +217,7 @@ function percentLeft() {
   const { used } = usageRecord();
   if (used >= CONFIG.dailyTokens) return 0;
   if (used === 0) return 100;
-  return Math.min(99, Math.max(1, Math.floor((1 - used / CONFIG.dailyTokens) * 100)));
+  return Math.min(99, Math.max(1, Math.ceil((1 - used / CONFIG.dailyTokens) * 100 - 1e-9)));
 }
 const isEmpty = () => !isUnlimited() && percentLeft() === 0;
 function countdownText() {
@@ -357,11 +359,11 @@ async function serverCall(path, code, options = {}) {
 }
 
 /** One chat turn. `contents` is the conversation in the engine's format. */
-async function generate({ system, contents, signal }) {
+async function generate({ system, contents, signal, charge = (text, used) => used }) {
   if (usesServer()) {
     const messages = contents.map((c) => ({ role: c.role === 'model' ? 'ai' : 'user', text: c.parts[0].text }));
     const out = await serverCall('/chat', store.get('code', ''), { method: 'POST', signal, body: JSON.stringify({ engine: currentEngine().id, system, messages }) });
-    addUsage(out.used || 0, getKeyId());
+    addUsage(charge(out.text || '', out.used || 0), getKeyId());
     if (!out.text || out.truncated) throw new EngineError('errParse');
     return out.text;
   }
@@ -376,7 +378,7 @@ async function generate({ system, contents, signal }) {
   const cand = data.candidates && data.candidates[0];
   const text = ((cand && cand.content && cand.content.parts) || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
   const used = (data.usageMetadata && data.usageMetadata.totalTokenCount) || Math.ceil((JSON.stringify(contents).length + system.length + text.length) / 3);
-  addUsage(used, keyId);
+  addUsage(charge(text, used), keyId);
   if (!text || cand.finishReason === 'MAX_TOKENS') throw new EngineError('errParse');
   return text;
 }
@@ -443,6 +445,13 @@ When you build or change an app:
 - Do not add any "made with" badge or watermark; the platform adds it.
 - When changing an existing app, keep everything the user did not ask to change.` + DESIGN_GUIDE;
 
+/** The light prompt for ordinary talk: no design library and no app code, so it costs little. */
+const CHAT_SYSTEM = `You are nona, a friendly general-purpose AI chat assistant that can also build small web apps.
+Reply in the language and dialect of the user's last message. Talk about anything, naturally, like any chatbot. Read each message as a continuation of the conversation.
+If the latest message asks you to create, build or change an app, website, tool, page or game (including saying yes to one you just offered), or can only be answered by reading the code of the app built in this chat, reply with exactly [BUILD] and nothing else.`;
+const HTML_PAGE = /<!doctype html|<html/i;
+const wantsBuild = (text) => text.includes('[BUILD]') || HTML_PAGE.test(text);
+
 function splitReply(text) {
   const fence = text.match(/```(?:html)?\s*(<!doctype html|<html)/i);
   const start = fence ? fence.index : text.search(/<!doctype html/i);
@@ -459,11 +468,11 @@ function splitReply(text) {
  * Recent messages. The app code sits in the reply that built it, not on top of the newest message,
  * so the conversation reads in order and the latest words are only what the person typed.
  */
-function buildContents(p) {
+function buildContents(p, withCode) {
   let recent = p.messages.slice(-CONFIG.historyMessages);
   while (recent.length && recent[0].role !== 'user') recent = recent.slice(1);
   const texts = recent.map((m) => m.text || (m.built ? '(app updated)' : ''));
-  if (p.app) {
+  if (p.app && withCode) {
     const code = `\`\`\`html\n${p.app.html}\n\`\`\``;
     const at = recent.reduce((last, m, i) => (m.role === 'ai' && m.built ? i : last), -1);
     if (at >= 0) texts[at] += `\n\n${code}`;
@@ -486,7 +495,13 @@ async function answer(p) {
   state.error = null;
   refresh();
   try {
-    const text = await generate({ system: SYSTEM, contents: buildContents(p), signal: state.abort.signal });
+    const { signal } = state.abort;
+    const chatCost = CONFIG.dailyTokens * CONFIG.chatShare;
+    // Ordinary talk is answered by the light call. A request to build or change goes on to the full one.
+    let text = await generate({ system: CHAT_SYSTEM, contents: buildContents(p, false), signal, charge: (out) => (wantsBuild(out) ? 0 : chatCost) });
+    if (wantsBuild(text)) {
+      text = await generate({ system: SYSTEM, contents: buildContents(p, true), signal, charge: (out, used) => (HTML_PAGE.test(out) ? used : chatCost) });
+    }
     const { reply, html } = splitReply(text);
     p.messages.push({ role: 'ai', text: reply, built: !!html });
     if (html) {
