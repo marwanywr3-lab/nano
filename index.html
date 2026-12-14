@@ -111,6 +111,21 @@
         <h3 id="settingsTitle" data-i18n="settings"></h3>
         <button class="iconbtn" type="button" data-close data-i18n-label="close">✕</button>
       </div>
+      <form id="serverForm" autocomplete="off" hidden>
+        <label for="engineSelect" data-i18n="engineLabel"></label>
+        <div class="field">
+          <select id="engineSelect" dir="ltr">
+            <option value="saver">nona saver</option>
+            <option value="pro">nona pro</option>
+            <option value="max">nona max</option>
+          </select>
+        </div>
+        <label for="codeInput" data-i18n="codeLabel"></label>
+        <div class="field"><input id="codeInput" type="password" dir="ltr" autocomplete="off"></div>
+        <p class="muted small" data-i18n="codeNote"></p>
+        <button class="pill primary" type="submit" data-i18n="save"></button>
+        <p class="status" id="serverStatus" role="status"></p>
+      </form>
       <form id="keyForm" autocomplete="off">
         <label for="keyInput">nona Engine API Key</label>
         <div class="field">

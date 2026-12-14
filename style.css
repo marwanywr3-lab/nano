@@ -134,13 +134,14 @@ p { margin: 0 0 .7rem; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-theme="dark"] .moon, :root:not([data-theme="dark"]) .sun { display: none; }
 
-input, textarea {
+input, textarea, select {
   width: 100%; font: 400 1rem var(--font); color: var(--ink); background: var(--solid);
   border: 1px solid var(--line); border-radius: var(--r2); padding: .8rem 1rem; min-height: 46px;
 }
 textarea { resize: vertical; }
 input:focus, textarea:focus { border-color: var(--accent); }
 .field { display: flex; gap: .5rem; align-items: center; margin-block: .35rem .5rem; }
+.field select { width: 100%; }
 .field input { flex: 1; min-width: 0; }
 label { font-weight: 600; font-size: .9rem; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }

@@ -15,6 +15,8 @@ const CONFIG = {
   windowMs: 24 * 60 * 60 * 1000,
   retryDelays: [5000, 10000, 15000],
   historyMessages: 12,
+  // Address of the nona server (server/worker.js). Empty = each user pastes their own key.
+  serverUrl: '',
   // SHA-256 of the owner passcode. To change it, see README.
   ownerHash: 'c91e839964d72aab2cdc462303117a9e9da097f545514a629bec25c716983d98'
 };
@@ -105,6 +107,9 @@ Object.assign(I18N.en, {
   examples: ['Make a to-do app where I can link tasks together', 'An emoji memory game', 'A restaurant bill splitter'],
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
+
+Object.assign(I18N.ar, { codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -343,8 +348,31 @@ async function postToModel(model, body, key, signal, isLast) {
   }
 }
 
+/* ---------- nona server ---------- */
+const usesServer = () => !!CONFIG.serverUrl;
+const hasAccess = () => !!(usesServer() ? store.get('code', '') : getKey());
+
+async function serverCall(path, code, options = {}) {
+  let res;
+  try { res = await fetch(CONFIG.serverUrl + path, { ...options, headers: { 'Content-Type': 'application/json', 'x-nona-code': code } }); }
+  catch (err) { if (err.name === 'AbortError') throw err; throw new EngineError('errNet'); }
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) return data;
+  const known = { code: 'errCode', no_key: 'errNoKey', daily_limit: 'errDaily' }[data.error];
+  const error = new EngineError(known || (res.status === 429 || res.status === 503 ? 'errRate' : 'errServer'));
+  if (!known) error.detail = `${res.status}${data.kind ? ' ' + String(data.kind).replace(/[^a-z_]/g, '') : ''}`;
+  throw error;
+}
+
 /** One chat turn. `contents` is the conversation in the engine's format. */
 async function generate({ system, contents, signal }) {
+  if (usesServer()) {
+    const messages = contents.map((c) => ({ role: c.role === 'model' ? 'ai' : 'user', text: c.parts[0].text }));
+    const out = await serverCall('/chat', store.get('code', ''), { method: 'POST', signal, body: JSON.stringify({ engine: store.get('engine', 'saver'), system, messages }) });
+    addUsage(out.used || 0, getKeyId());
+    if (!out.text || out.truncated) throw new EngineError('errParse');
+    return out.text;
+  }
   const key = getKey();
   const keyId = getKeyId();
   const data = await postWithRetry({
@@ -416,7 +444,7 @@ const appName = (p) => (p.app && new DOMParser().parseFromString(p.app.html, 'te
 async function answer(p) {
   if (state.abort) return;
   if (isEmpty()) { renderQuotaCard(); window.scrollTo(0, 0); return; }
-  if (!getKey()) { toast(t('needKey')); openSettings(); return; }
+  if (!hasAccess()) { toast(t(usesServer() ? 'needKeyServer' : 'needKey')); openSettings(); return; }
   state.abort = new AbortController();
   state.busyId = p.id;
   state.busyText = t('thinking');
@@ -717,6 +745,11 @@ function setKeyStatus(msg, ok) {
 }
 function openSettings() {
   $('keyInput').value = getKey();
+  $('keyForm').hidden = usesServer();
+  $('serverForm').hidden = !usesServer();
+  $('codeInput').value = store.get('code', '');
+  $('engineSelect').value = store.get('engine', 'saver');
+  $('serverStatus').textContent = '';
   $('keyInput').type = 'password';
   $('keyToggle').textContent = t('show');
   setKeyStatus('');
@@ -768,7 +801,7 @@ function bind() {
     const p = current();
     const text = $('chatInput').value.trim();
     if (!p || !text || state.abort || isEmpty()) return;
-    if (!getKey()) { toast(t('needKey')); openSettings(); return; }
+    if (!hasAccess()) { toast(t(usesServer() ? 'needKeyServer' : 'needKey')); openSettings(); return; }
     $('chatInput').value = '';
     send(p, text);
   });
@@ -798,7 +831,7 @@ function bind() {
     const text = $('ideaInput').value.trim();
     if (!text) { toast(t('emptyMsg')); return; }
     if (isEmpty() || state.abort) return;
-    if (!getKey()) { toast(t('needKey')); openSettings(); return; }
+    if (!hasAccess()) { toast(t(usesServer() ? 'needKeyServer' : 'needKey')); openSettings(); return; }
     const p = { id: uid(), created: Date.now(), lang: state.lang, title: text.slice(0, 40), messages: [], app: null };
     state.projects.unshift(p);
     $('ideaInput').value = '';
@@ -868,6 +901,27 @@ function bind() {
     toast(t('linkCopied'));
   });
   $('shareBtn').addEventListener('click', () => navigator.share({ url: $('linkInput').value }).catch(() => {}));
+
+  $('serverForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = $('serverStatus');
+    const code = $('codeInput').value.trim();
+    const engine = $('engineSelect').value;
+    store.set('engine', engine);
+    status.className = 'status';
+    status.textContent = t('testing');
+    try {
+      const out = await serverCall('/status', code);
+      if (!(engine === 'saver' ? out.google : out.claude)) throw new EngineError('errNoKey');
+      store.set('code', code);
+      status.className = 'status ok';
+      status.textContent = t('testOk');
+      refresh();
+    } catch (err) {
+      status.className = 'status bad';
+      status.textContent = t(err.code || 'errServer');
+    }
+  });
 
   window.addEventListener('resize', fitPreview);
   // Keep several open tabs in step with each other.

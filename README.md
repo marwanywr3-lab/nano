@@ -34,6 +34,18 @@ The compressed app lives inside the link itself, so nothing is uploaded or store
 - Anyone can craft such a link, so keep the notice in place.
 - To use another address, change `publishUrl` in `app.js` and the `CNAME` file.
 
+## Server with shared keys (optional)
+
+`server/worker.js` is a Cloudflare Worker that keeps both engine keys out of the browser.
+
+1. Cloudflare → **Workers & Pages** → create a Worker, replace its code with `server/worker.js`, deploy.
+2. In the Worker, **Settings → Variables and Secrets**, add three secrets: `GOOGLE_API_KEY`, `CLAUDE_API_KEY`, `ACCESS_CODE`.
+3. Optional daily cap: bind a KV namespace as `USAGE` and set `DAILY_LIMIT`.
+4. Put the Worker address in `CONFIG.serverUrl` in `app.js`.
+
+Engines: nona saver = Google models, nona pro = Claude Haiku 5.5, nona max = Claude Sonnet 5.5.
+Anyone holding the access code can spend your credit, so make it long and turn off auto-reload.
+
 ## Install as an app
 
 - **Android / desktop (Chrome, Edge):** press **Install App** in the header.
