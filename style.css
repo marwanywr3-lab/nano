@@ -96,7 +96,7 @@ p { margin: 0 0 .7rem; }
 .actions { display: flex; align-items: center; gap: .35rem; justify-content: flex-end; }
 
 /* ---------- Usage pill ---------- */
-.usage { position: relative; justify-self: center; width: min(280px, 100%); font-size: .8rem; font-weight: 600; cursor: default; border-radius: var(--r2); }
+.usage { position: relative; justify-self: center; width: min(280px, 100%); font-size: .8rem; font-weight: 600; cursor: pointer; border-radius: var(--r2); }
 .usage-row { text-align: center; white-space: nowrap; }
 .bar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; border: 1px solid var(--line); }
 .bar b { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), #7cc0fb); transition: width .6s ease; }
@@ -108,7 +108,7 @@ p { margin: 0 0 .7rem; }
   white-space: nowrap; opacity: 0; pointer-events: none; transition: .18s;
 }
 .tip strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.usage:hover .tip, .usage:focus .tip, .usage.open .tip { opacity: 1; transform: translate(-50%, 0); }
+.usage.open .tip { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Buttons & inputs ---------- */
 .pill {
@@ -273,6 +273,21 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 .picker-menu button { display: grid; text-align: start; gap: .1rem; padding: .5rem .8rem; border: 0; border-radius: .85rem; background: none; color: var(--accent-ink); font: inherit; cursor: pointer; }
 .picker-menu button:disabled { opacity: .5; cursor: not-allowed; }
 .picker-menu button:not(:disabled):hover, .picker-menu button[aria-checked="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ---------- Limits in the opened meter ---------- */
+.tip .limit { display: flex; justify-content: space-between; gap: 1.5rem; width: 100%; min-width: 12rem; font-weight: 700; }
+.tip .bar { width: 100%; margin-block: .15rem; }
+.tip .limit ~ .limit { margin-top: .6rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+
+/* ---------- Privacy consent ---------- */
+.consent { width: min(20rem, calc(100% - 2rem)); }
+.consent img { margin-bottom: -2.3rem; }
+.agree { display: flex; align-items: center; justify-content: center; gap: .55rem; margin: 0 0 1rem; min-height: 44px; cursor: pointer; }
+.agree input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: #1d55b8; }
+.agree a { color: inherit; font-weight: 700; }
+.consent button:disabled { opacity: .45; cursor: default; }
+.auth-legal { margin: 0; max-width: 22rem; font-size: .8rem; color: #5b6b85; }
+.auth-legal a { color: #16233a; font-weight: 600; }
 
 /* ---------- Floating notice ---------- */
 .notice { border: 0; padding: 0; background: transparent; color: var(--ink); width: min(22rem, calc(100% - 2rem)); overflow: visible; text-align: center; }

@@ -18,6 +18,8 @@ const CONFIG = {
   historyMessages: 19,
   // An ordinary chat message costs this share of the daily limit (two make 1%). Building costs what it really uses.
   chatShare: 0.005,
+  monthlyTokens: 500000,
+  monthMs: 30 * 24 * 60 * 60 * 1000,
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
   serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
   // Clerk publishable key (public by design). Signing in is required when it is set.
@@ -109,8 +111,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { noticeTitle: 'تنبيه', noticeText: 'لازم تعيد نشر تطبيقاتك. افتح كل تطبيق نشرته واضغط «نشر» مرة ثانية.', noticeOk: 'تمام', authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { noticeTitle: 'Notice', noticeText: 'Please publish your apps again. Open each app you published and press Publish.', noticeOk: 'OK', authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { dayLabel: 'اليوم', monthLabel: 'هذا الشهر', inDays: '{n} يوم', monthGone: 'خلص حدك الشهري', monthTitle: 'خلصت طاقة الشهر', consentTitle: 'قبل ما تبدأ', consentAgree: 'أوافق على', consentPolicy: 'سياسة الخصوصية', consentGo: 'أكمل', noticeTitle: 'تنبيه', noticeText: 'لازم تعيد نشر تطبيقاتك. افتح كل تطبيق نشرته واضغط «نشر» مرة ثانية.', noticeOk: 'تمام', authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { dayLabel: 'Today', monthLabel: 'This month', inDays: '{n} days', monthGone: 'Monthly limit used up', monthTitle: "This month's energy is used up", consentTitle: 'Before you start', consentAgree: 'I agree to the', consentPolicy: 'Privacy Policy', consentGo: 'Continue', noticeTitle: 'Notice', noticeText: 'Please publish your apps again. Open each app you published and press Publish.', noticeOk: 'OK', authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -127,7 +129,7 @@ const store = {
 
 const state = {
   lang: null, theme: null,
-  projects: [], currentId: null, view: 'chat', user: null, profile: null,
+  projects: [], currentId: null, view: 'chat', user: null, consented: false, profile: null,
   device: 'mobile',
   abort: null,
   installEvent: null,
@@ -197,44 +199,67 @@ async function saveKey(key) {
 
 /** Usage is tracked per key fingerprint, in a 24h window that starts at first use. */
 function usageRecord(keyId = getKeyId()) {
-  const all = store.get('usage.v2', {});
+  const all = store.get('usage.v3', {});
   let rec = all[keyId];
   // Before any key is saved, usage can't exist. A record expires after 24 hours.
   if (!rec || Date.now() - rec.start >= CONFIG.windowMs || rec.start > Date.now()) rec = { start: 0, used: 0 };
   return rec;
 }
+/** A second, 30-day allowance, shown only when the meter is opened. */
+function monthRecord(keyId = getKeyId()) {
+  const rec = store.get('month.v1', {})[keyId];
+  if (!rec || Date.now() - rec.start >= CONFIG.monthMs || rec.start > Date.now()) return { start: 0, used: 0 };
+  return rec;
+}
 function addUsage(tokens, keyId) {
-  const all = store.get('usage.v2', {});
+  const all = store.get('usage.v3', {});
   for (const [id, r] of Object.entries(all)) if (Date.now() - r.start >= CONFIG.windowMs) delete all[id];
   const rec = usageRecord(keyId);
   if (!rec.start) rec.start = Date.now();
   rec.used += Math.max(0, Math.round(tokens));
   all[keyId] = rec;
-  store.set('usage.v2', all);
+  store.set('usage.v3', all);
+  const months = store.get('month.v1', {});
+  const month = monthRecord(keyId);
+  if (!month.start) month.start = Date.now();
+  month.used += Math.max(0, Math.round(tokens));
+  months[keyId] = month;
+  store.set('month.v1', months);
   renderUsage();
 }
-function percentLeft() {
-  const { used } = usageRecord();
-  if (used >= CONFIG.dailyTokens) return 0;
+function shareLeft(used, limit) {
+  if (used >= limit) return 0;
   if (used === 0) return 100;
-  return Math.min(99, Math.max(1, Math.ceil((1 - used / CONFIG.dailyTokens) * 100 - 1e-9)));
+  return Math.min(99, Math.max(1, Math.ceil((1 - used / limit) * 100 - 1e-9)));
 }
-const isEmpty = () => !isUnlimited() && percentLeft() === 0;
-function countdownText() {
-  const { start } = usageRecord();
-  const ms = start ? Math.max(0, start + CONFIG.windowMs - Date.now()) : CONFIG.windowMs;
+const percentLeft = () => shareLeft(usageRecord().used, CONFIG.dailyTokens);
+const monthLeft = () => shareLeft(monthRecord().used, CONFIG.monthlyTokens);
+const monthOut = () => !isUnlimited() && monthLeft() === 0;
+const isEmpty = () => !isUnlimited() && (percentLeft() === 0 || monthLeft() === 0);
+function clock(ms) {
   const s = Math.ceil(ms / 1000);
   return [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
 }
+const leftMs = (start, span) => (start ? Math.max(0, start + span - Date.now()) : span);
+const monthDays = () => fill(t('inDays'), { n: Math.max(1, Math.ceil(leftMs(monthRecord().start, CONFIG.monthMs) / 86400000)) });
+/** Time until more can be used: days when the month is spent, otherwise the daily clock. */
+const countdownText = () => (monthOut() ? monthDays() : clock(leftMs(usageRecord().start, CONFIG.windowMs)));
 
 function renderUsage() {
   const unlimited = isUnlimited();
-  const p = unlimited ? 100 : percentLeft();
-  $('usageLabel').textContent = unlimited ? t('unlimited') : fill(t('available'), { p });
+  const day = unlimited ? 100 : percentLeft();
+  const month = unlimited ? 100 : monthLeft();
+  const p = month === 0 ? 0 : day;
+  $('usageLabel').textContent = unlimited ? t('unlimited') : month === 0 ? t('monthGone') : fill(t('available'), { p });
   $('usageFill').style.width = p + '%';
   $('usageBar').setAttribute('aria-valuenow', p);
   $('usage').classList.toggle('low', !unlimited && p <= 20);
-  $('countdown').textContent = unlimited ? '∞' : countdownText();
+  $('countdown').textContent = unlimited ? '∞' : clock(leftMs(usageRecord().start, CONFIG.windowMs));
+  $('dayLeft').textContent = day + '%';
+  $('dayFill').style.width = day + '%';
+  $('monthLeft').textContent = month + '%';
+  $('monthFill').style.width = month + '%';
+  $('monthReset').textContent = t('waitReset') + ' ' + monthDays();
 }
 
 function renderQuotaCard() {
@@ -248,7 +273,7 @@ function renderQuotaCard() {
   const status = h('p', { class: 'status bad', role: 'status' });
   const key = h('input', { type: 'password', dir: 'ltr', 'aria-label': t('ownKey'), placeholder: t('ownKey'), autocomplete: 'off' });
   slot.append(h('div', { class: 'card quota-card' },
-    h('h3', {}, '☁️ ' + t('quotaTitle')),
+    h('h3', {}, '☁️ ' + t(monthOut() ? 'monthTitle' : 'quotaTitle')),
     h('p', { class: 'muted' }, t('quotaText')),
     h('div', { class: 'muted small' }, t('waitReset')),
     h('div', { class: 'count', dir: 'ltr', id: 'quotaCount' }, countdownText()),
@@ -585,6 +610,33 @@ async function shortLink(p) {
   return (apps ? CONFIG.appsUrl : CONFIG.siteUrl) + out.slug;
 }
 
+/* ============ Privacy consent ============ */
+const PRIVACY_VERSION = '2026-12-14';
+
+/** After signing in, nothing can be used until the privacy policy is accepted. */
+function askConsent() {
+  const dialog = $('consent');
+  if (state.consented || dialog.open) return;
+  $('consentCheck').checked = false;
+  $('consentGo').disabled = true;
+  dialog.showModal();
+}
+
+function bindConsent() {
+  const dialog = $('consent');
+  $('consentCheck').addEventListener('change', (e) => { $('consentGo').disabled = !e.target.checked; });
+  dialog.addEventListener('cancel', (e) => e.preventDefault());
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue !== 'ok' || !$('consentCheck').checked) { askConsent(); return; }
+    state.consented = true;
+    store.set('consent.' + state.user, PRIVACY_VERSION);
+    // Also remembered on the account, so other devices don't ask again.
+    const user = window.Clerk && window.Clerk.user;
+    if (user && user.update) user.update({ unsafeMetadata: { ...user.unsafeMetadata, privacy: PRIVACY_VERSION } }).catch((err) => console.warn('consent', err));
+    syncNow().then(maybeNotice);
+  });
+}
+
 /* ============ Republish notice ============ */
 let appsReady = Promise.resolve(false);
 let appsUp = false;
@@ -597,7 +649,7 @@ function checkApps() {
 function maybeNotice() {
   const dialog = $('notice');
   const key = 'notice.apps.' + (state.user || '');
-  if (!appsUp || dialog.open || (CONFIG.clerkKey && !state.user) || store.get(key, false)) return;
+  if (!appsUp || dialog.open || (CONFIG.clerkKey && !state.consented) || store.get(key, false)) return;
   if (!state.projects.some((p) => p.pub && !p.pub.apps)) return;
   dialog.showModal();
 }
@@ -674,7 +726,7 @@ function scheduleSync(delay = 2500) {
 }
 async function syncNow() {
   const user = state.user;
-  if (!user) return;
+  if (!user || !state.consented) return;
   if (state.abort) { scheduleSync(); return; }
   const gone = store.get('deleted.' + user, {});
   try {
@@ -984,7 +1036,9 @@ async function startAccount() {
     status.textContent = '';
     const enter = () => {
       state.profile = profileOf(clerk.user);
+      state.consented = !!(store.get('consent.' + clerk.user.id, false) || (clerk.user.unsafeMetadata && clerk.user.unsafeMetadata.privacy));
       useAccount(clerk.user.id);
+      askConsent();
       $('userButton').hidden = false;
       clerk.mountUserButton($('userButton'));
     };
@@ -1243,6 +1297,7 @@ function init() {
   bind();
   $('installBtn').hidden = isStandalone();
   refresh();
+  bindConsent();
   bindNotice();
   checkApps();
   startAccount();

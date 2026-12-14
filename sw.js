@@ -1,9 +1,9 @@
 /* nona service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'v14';
+const VERSION = 'v15';
 const SHELL = `nona-shell-${VERSION}`;
 const FONTS = 'nona-fonts';
 const FILES = [
-  './', './index.html', './style.css', './app.js', './s.html', './s.js', './jszip.min.js', './manifest.json',
+  './', './index.html', './style.css', './app.js', './privacy.html', './s.html', './s.js', './jszip.min.js', './manifest.json',
   './icon.png', './icon-192.png', './icon-maskable.png', './apple-touch-icon.png',
   './background-desktop.jpg', './background-mobile.jpg'
 ];

@@ -31,8 +31,13 @@
       <div class="usage-row"><span id="usageLabel"></span></div>
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="usageBar"><b id="usageFill"></b></div>
       <div class="tip" role="tooltip" id="usageTip">
+        <div class="limit"><span data-i18n="dayLabel"></span><b id="dayLeft" dir="ltr"></b></div>
+        <div class="bar"><b id="dayFill"></b></div>
         <span data-i18n="dailyReset"></span>
         <strong id="countdown" dir="ltr">24:00:00</strong>
+        <div class="limit"><span data-i18n="monthLabel"></span><b id="monthLeft" dir="ltr"></b></div>
+        <div class="bar"><b id="monthFill"></b></div>
+        <span id="monthReset"></span>
       </div>
     </div>
 
@@ -104,9 +109,22 @@
   <div id="authGate" class="auth-gate" dir="ltr" hidden>
     <img class="auth-cloud" src="./icon-192.png" alt="nona" width="96" height="96">
     <div id="authBox"></div>
+    <p class="auth-legal">By continuing, you agree to our <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     <p class="status" id="authStatus" role="status"></p>
     <button class="pill primary" type="button" id="authRetry" data-i18n="authRetry" hidden></button>
   </div>
+
+  <dialog class="notice consent" id="consent" aria-labelledby="consentTitle">
+    <img src="./icon-192.png" alt="" width="84" height="84">
+    <form method="dialog">
+      <h2 id="consentTitle" data-i18n="consentTitle"></h2>
+      <label class="agree">
+        <input type="checkbox" id="consentCheck">
+        <span><span data-i18n="consentAgree"></span> <a href="./privacy.html" target="_blank" rel="noopener" data-i18n="consentPolicy"></a></span>
+      </label>
+      <button class="pill primary" value="ok" id="consentGo" data-i18n="consentGo" disabled></button>
+    </form>
+  </dialog>
 
   <dialog class="notice" id="notice" aria-labelledby="noticeTitle">
     <img src="./icon-192.png" alt="" width="96" height="96">
