@@ -1,5 +1,5 @@
 /* nona service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `nona-shell-${VERSION}`;
 const FONTS = 'nona-fonts';
 const FILES = [
@@ -35,17 +35,21 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     const cache = await caches.open(isFont ? FONTS : SHELL);
-    const hit = await cache.match(req, { ignoreSearch: !isFont });
-    if (hit) return hit;
-    try {
+    if (isFont) {
+      const hit = await cache.match(req);
+      if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok && isFont) cache.put(req, res.clone());
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    }
+    // App files: newest from the network, cached copy when offline.
+    try {
+      const res = await fetch(req, { cache: 'no-cache' });
+      if (res.ok) cache.put(req, res.clone());
       return res;
     } catch (err) {
-      if (req.mode === 'navigate') {
-        const page = await cache.match('./index.html');
-        if (page) return page;
-      }
+      const hit = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' && await cache.match('./index.html'));
+      if (hit) return hit;
       throw err;
     }
   })());

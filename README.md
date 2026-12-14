@@ -1,7 +1,7 @@
 # nona · نونا ☁️
 
-A friendly, 100% client-side startup builder (PWA). No server, no build step.
-Four stages: naming → visual identity → lean business plan → live website, exported as a ZIP.
+A friendly, 100% client-side AI chat that builds small web apps (PWA). No server, no build step.
+Chat, ask for an app, try it, refine it, publish it as a link or download it as a ZIP.
 
 ## Publish on GitHub Pages
 
@@ -26,8 +26,8 @@ under the same `username.github.io` address.
 
 ## Publishing a user's site
 
-**Publish site** (stage 4) creates a link such as `https://nano.marwanbarbood.com/s.html#…`.
-The compressed page lives inside the link itself, so nothing is uploaded or stored.
+**Publish** creates a link such as `https://nano.marwanbarbood.com/s.html#…`.
+The compressed app lives inside the link itself, so nothing is uploaded or stored.
 
 - Links are long, are a snapshot, and cannot be revoked.
 - `s.html` shows the page in a sandbox with a notice that a user made it. Forms cannot send data.

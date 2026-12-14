@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>nona · نونا</title>
-  <meta name="description" content="nona · نونا — ابنِ مشروعك من فكرة إلى موقع / Build your startup from idea to website">
+  <meta name="description" content="nona · نونا — حادثها وابنِ تطبيقك / Chat and build your app">
   <meta name="theme-color" content="#3B96EA">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -63,7 +63,7 @@
       <p class="lead" data-i18n="heroText"></p>
       <form id="ideaForm" class="idea glass">
         <label class="sr" for="ideaInput" data-i18n="ideaLabel"></label>
-        <textarea id="ideaInput" rows="3" maxlength="600" data-i18n-ph="ideaPh"></textarea>
+        <textarea id="ideaInput" rows="3" maxlength="4000" data-i18n-ph="ideaPh"></textarea>
         <button class="pill primary big gen" type="submit" data-i18n="start"></button>
       </form>
       <div class="chips" id="chips"></div>
@@ -72,17 +72,24 @@
 
     <section id="workView" class="work" hidden>
       <div class="work-head">
-        <div>
-          <h2 id="projectTitle"></h2>
-          <p class="muted" id="projectIdea" dir="auto"></p>
-        </div>
+        <h2 id="projectTitle" dir="auto"></h2>
         <div class="row">
           <button class="pill ghost" id="renameBtn" type="button" data-i18n="rename"></button>
           <button class="pill ghost" id="newBtn" type="button" data-i18n="newProject"></button>
         </div>
       </div>
-      <div class="tabs" role="tablist" id="tabs"></div>
-      <div id="panel" class="panel" role="tabpanel"></div>
+      <div class="tabs" role="tablist" id="viewTabs"></div>
+      <div class="split">
+        <div class="chat">
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="composer" class="composer">
+            <textarea id="chatInput" rows="1" maxlength="4000" dir="auto" data-i18n-ph="ideaPh" data-i18n-label="ideaLabel"></textarea>
+            <button class="pill primary gen" type="submit" id="sendBtn" data-i18n="send"></button>
+            <button class="pill danger" type="button" id="stopBtn" data-i18n="stop" hidden></button>
+          </form>
+        </div>
+        <div class="app-pane" id="appPane"></div>
+      </div>
     </section>
   </main>
 
@@ -166,15 +173,6 @@
         <button class="pill primary" type="submit" id="askOk"></button>
       </div>
     </form>
-  </div>
-
-  <div class="busy" id="busy" hidden>
-    <div class="busy-card" role="status" aria-live="polite">
-      <img class="mascot float" src="./icon-192.png" alt="">
-      <div class="engine"><span class="pulse-cloud" aria-hidden="true"></span><span dir="ltr">nona saver</span></div>
-      <p id="busyText"></p>
-      <button class="pill ghost" type="button" id="cancelBtn" data-i18n="cancel"></button>
-    </div>
   </div>
 
   <div class="toast" id="toast" role="status" hidden></div>
