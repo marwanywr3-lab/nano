@@ -7,8 +7,7 @@ const CONFIG = {
   // Tried in order: the next one is used only when the one before is busy or unavailable.
   models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'],
   base: 'https://generativelanguage.googleapis.com/v1beta/models/',
-  // false = no daily limit (testing). Set back to true to restore it.
-  limitEnabled: false,
+  limitEnabled: true,
   dailyTokens: 50000,
   // Public address of this app. Published sites are links under it.
   publishUrl: 'https://nano.marwanbarbood.com/s.html',
@@ -412,6 +411,7 @@ When you build or change an app:
 - First write one to three short sentences. Then output the COMPLETE HTML document in a single \`\`\`html code block, as the last thing in your reply.
 - Include <title> with the app's name, and <meta name="nona-slug" content="short-latin-name">.
 - All CSS and JavaScript inline. Mobile first and fully responsive. No external scripts, images or network requests (Google Fonts links are allowed). Use inline SVG, canvas or CSS for graphics. No eval.
+- Deliver it ready for real use: it opens empty, with no sample, demo, example or placeholder data. No pre-made entries, names, records, history, statistics or pre-filled fields, and no "example:" text in inputs. Lists start empty with a short hint on how to add the first item; counters and totals start at zero. Include built-in content only when the user asks for it or the app cannot work without it (for example the questions of a quiz they asked for).
 - Save the user's data with localStorage so it is still there next time.
 - Right-to-left layout for Arabic.
 - Do not add any "made with" badge or watermark; the platform adds it.
