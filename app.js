@@ -15,9 +15,7 @@ const CONFIG = {
   retryDelays: [5000, 10000, 15000],
   historyMessages: 12,
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
-  serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
-  // SHA-256 of the owner passcode. To change it, see README.
-  ownerHash: 'c91e839964d72aab2cdc462303117a9e9da097f545514a629bec25c716983d98'
+  serverUrl: 'https://nona-server.barboodmarwan.workers.dev'
 };
 
 /* ============ Translations ============ */
@@ -46,8 +44,7 @@ const I18N = {
     breath: 'nona تاخذ نفس عميق… (نضبط السرعة)',
     keyNote: 'مفتاحك ينحفظ في هذا المتصفح فقط. لا تستخدمه على جهاز مشترك.', show: 'إظهار', hide: 'إخفاء', test: 'اختبار الاتصال', removeKey: 'حذف المفتاح',
     keySaved: 'تم حفظ المفتاح.', keyRemoved: 'تم حذف المفتاح.', keyEmpty: 'الصق المفتاح أولاً.', testing: 'جاري الاختبار…', testOk: 'الاتصال شغال ✓', needKey: 'أضف مفتاح nona Engine أولاً.',
-    ownerLabel: 'رمز المالك', unlock: 'تفعيل', lock: 'إيقاف وضع المالك', ownerOk: 'وضع المالك مفعّل ∞', ownerBad: 'الرمز غير صحيح.',
-    quotaTitle: 'خلصت طاقة اليوم', quotaText: 'تقدر تنتظر التجديد، أو تدخل رمز المالك، أو تلصق مفتاحك الخاص.', waitReset: 'يتجدد بعد', ownKey: 'مفتاحك الخاص', useKey: 'استخدم المفتاح', sameKey: 'هذا المفتاح استهلك حصته اليوم.',
+    quotaTitle: 'خلصت طاقة اليوم', quotaText: 'انتظر التجديد وارجع سوِّ اللي تبي.', waitReset: 'يتجدد بعد', ownKey: 'مفتاحك الخاص', useKey: 'استخدم المفتاح', sameKey: 'هذا المفتاح استهلك حصته اليوم.',
     errKey: 'المفتاح غير صالح أو ما عنده صلاحية.', errModel: 'المحرك غير متاح لهذا المفتاح.', errRate: 'المحرك مزحوم الحين. جرّب بعد دقيقة.', errNet: 'تعذر الاتصال. تأكد من الإنترنت.', errServer: 'المحرك ما رد. جرّب مرة ثانية.', errParse: 'الرد ما وصل كامل. أعد المحاولة.', errStorage: 'مساحة التخزين ممتلئة. احذف مشروعاً قديماً.',
     cancelled: 'تم الإلغاء.', zipFail: 'تعذر تجهيز الحزمة.',
     installTitle: 'ثبّت nona على جهازك',
@@ -80,8 +77,7 @@ const I18N = {
     breath: 'nona is taking a deep breath... (optimizing speed)',
     keyNote: 'Your key is stored in this browser only. Avoid shared devices.', show: 'Show', hide: 'Hide', test: 'Test Connection', removeKey: 'Remove key',
     keySaved: 'Key saved.', keyRemoved: 'Key removed.', keyEmpty: 'Paste a key first.', testing: 'Testing…', testOk: 'Connection works ✓', needKey: 'Add your nona Engine key first.',
-    ownerLabel: 'Owner passcode', unlock: 'Unlock', lock: 'Turn off owner mode', ownerOk: 'Owner mode on ∞', ownerBad: 'Wrong passcode.',
-    quotaTitle: "Today's energy is used up", quotaText: 'Wait for the reset, enter the owner passcode, or paste your own key.', waitReset: 'Resets in', ownKey: 'Your own key', useKey: 'Use this key', sameKey: 'This key has used its quota today.',
+    quotaTitle: "Today's energy is used up", quotaText: 'Wait for the reset, then carry on.', waitReset: 'Resets in', ownKey: 'Your own key', useKey: 'Use this key', sameKey: 'This key has used its quota today.',
     errKey: 'That key is invalid or not allowed.', errModel: 'The engine is not available for this key.', errRate: 'The engine is busy. Try again in a minute.', errNet: "Couldn't connect. Check your internet.", errServer: "The engine didn't answer. Try again.", errParse: 'The reply came back incomplete. Try again.', errStorage: 'Storage is full. Delete an old project.',
     cancelled: 'Cancelled.', zipFail: "Couldn't build the bundle.",
     installTitle: 'Install nona',
@@ -186,7 +182,7 @@ async function sha256(text) {
 /* ============ API key & quota ============ */
 const getKey = () => store.get('apiKey', '');
 const getKeyId = () => store.get('keyId', 'none');
-const isOwner = () => !CONFIG.limitEnabled || store.get('owner', '') === CONFIG.ownerHash;
+const isUnlimited = () => !CONFIG.limitEnabled;
 
 async function saveKey(key) {
   store.set('keyId', (await sha256(key)).slice(0, 16));
@@ -195,20 +191,20 @@ async function saveKey(key) {
 
 /** Usage is tracked per key fingerprint, in a 24h window that starts at first use. */
 function usageRecord(keyId = getKeyId()) {
-  const all = store.get('usage', {});
+  const all = store.get('usage.v2', {});
   let rec = all[keyId];
   // Before any key is saved, usage can't exist. A record expires after 24 hours.
   if (!rec || Date.now() - rec.start >= CONFIG.windowMs || rec.start > Date.now()) rec = { start: 0, used: 0 };
   return rec;
 }
 function addUsage(tokens, keyId) {
-  const all = store.get('usage', {});
+  const all = store.get('usage.v2', {});
   for (const [id, r] of Object.entries(all)) if (Date.now() - r.start >= CONFIG.windowMs) delete all[id];
   const rec = usageRecord(keyId);
   if (!rec.start) rec.start = Date.now();
   rec.used += Math.max(0, Math.round(tokens));
   all[keyId] = rec;
-  store.set('usage', all);
+  store.set('usage.v2', all);
   renderUsage();
 }
 function percentLeft() {
@@ -217,7 +213,7 @@ function percentLeft() {
   if (used === 0) return 100;
   return Math.min(99, Math.max(1, Math.floor((1 - used / CONFIG.dailyTokens) * 100)));
 }
-const isEmpty = () => !isOwner() && percentLeft() === 0;
+const isEmpty = () => !isUnlimited() && percentLeft() === 0;
 function countdownText() {
   const { start } = usageRecord();
   const ms = start ? Math.max(0, start + CONFIG.windowMs - Date.now()) : CONFIG.windowMs;
@@ -226,13 +222,13 @@ function countdownText() {
 }
 
 function renderUsage() {
-  const owner = isOwner();
-  const p = owner ? 100 : percentLeft();
-  $('usageLabel').textContent = owner ? t('unlimited') : fill(t('available'), { p });
+  const unlimited = isUnlimited();
+  const p = unlimited ? 100 : percentLeft();
+  $('usageLabel').textContent = unlimited ? t('unlimited') : fill(t('available'), { p });
   $('usageFill').style.width = p + '%';
   $('usageBar').setAttribute('aria-valuenow', p);
-  $('usage').classList.toggle('low', !owner && p <= 20);
-  $('countdown').textContent = owner ? '∞' : countdownText();
+  $('usage').classList.toggle('low', !unlimited && p <= 20);
+  $('countdown').textContent = unlimited ? '∞' : countdownText();
 }
 
 function renderQuotaCard() {
@@ -244,18 +240,13 @@ function renderQuotaCard() {
   if (!empty) return;
 
   const status = h('p', { class: 'status bad', role: 'status' });
-  const owner = h('input', { type: 'password', dir: 'ltr', 'aria-label': t('ownerLabel'), placeholder: t('ownerLabel'), autocomplete: 'off' });
   const key = h('input', { type: 'password', dir: 'ltr', 'aria-label': t('ownKey'), placeholder: t('ownKey'), autocomplete: 'off' });
   slot.append(h('div', { class: 'card quota-card' },
     h('h3', {}, '☁️ ' + t('quotaTitle')),
     h('p', { class: 'muted' }, t('quotaText')),
     h('div', { class: 'muted small' }, t('waitReset')),
     h('div', { class: 'count', dir: 'ltr', id: 'quotaCount' }, countdownText()),
-    h('form', { onsubmit: async (e) => {
-      e.preventDefault();
-      if (await unlockOwner(owner.value)) toast(t('ownerOk')); else status.textContent = t('ownerBad');
-    } }, h('div', { class: 'field' }, owner, h('button', { class: 'pill ghost', type: 'submit' }, t('unlock')))),
-    h('form', { onsubmit: async (e) => {
+    !usesServer() && h('form', { onsubmit: async (e) => {
       e.preventDefault();
       const v = key.value.trim();
       if (!v) { status.textContent = t('keyEmpty'); return; }
@@ -266,13 +257,6 @@ function renderQuotaCard() {
       toast(t('keySaved'));
     } }, h('div', { class: 'field' }, key, h('button', { class: 'pill primary', type: 'submit' }, t('useKey')))),
     status));
-}
-
-async function unlockOwner(code) {
-  if (!code || (await sha256(code.trim())) !== CONFIG.ownerHash) return false;
-  store.set('owner', CONFIG.ownerHash);
-  refresh();
-  return true;
 }
 
 /* ============ Engine: nona saver ============ */
@@ -756,10 +740,6 @@ function openSettings() {
   $('keyInput').type = 'password';
   $('keyToggle').textContent = t('show');
   setKeyStatus('');
-  $('ownerInput').value = '';
-  $('ownerStatus').textContent = isOwner() ? t('ownerOk') : '';
-  $('ownerStatus').className = 'status ok';
-  $('lockBtn').hidden = !CONFIG.limitEnabled || !isOwner();
   $('settingsModal').hidden = false;
 }
 
@@ -883,21 +863,6 @@ function bind() {
     setKeyStatus(t('keyRemoved'), true);
     refresh();
   });
-  $('ownerForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const ok = await unlockOwner($('ownerInput').value);
-    $('ownerStatus').textContent = t(ok ? 'ownerOk' : 'ownerBad');
-    $('ownerStatus').className = 'status ' + (ok ? 'ok' : 'bad');
-    $('lockBtn').hidden = !CONFIG.limitEnabled || !isOwner();
-    if (ok) $('ownerInput').value = '';
-  });
-  $('lockBtn').addEventListener('click', () => {
-    store.del('owner');
-    $('lockBtn').hidden = true;
-    $('ownerStatus').textContent = '';
-    refresh();
-  });
-
   $('copyBtn').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('linkInput').value); }
     catch { $('linkInput').select(); document.execCommand('copy'); }

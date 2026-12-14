@@ -57,19 +57,13 @@ Open **Settings** in the app, paste your **nona Engine API Key**, press **Test C
 The key is a Google AI Studio API key (https://aistudio.google.com/apikey).
 Never commit a key to the repository.
 
-## Daily quota and owner mode
+## Daily quota
 
-- 50,000 tokens per 24 hours per key, shown only as a percentage. Change `dailyTokens` in `app.js`.
-- Owner mode removes the limit. To change the passcode, hash your new one and put it in
-  `CONFIG.ownerHash` in `app.js`:
+- 50,000 tokens per 24 hours per device, shown only as a percentage. Change `dailyTokens` in `app.js`.
+- To reset everyone to 100%, rename the `usage.v2` storage key in `app.js`.
 
-  ```bash
-  printf 'your-new-passcode' | sha256sum
-  ```
-
-**This is a convenience limit, not security.** Everything runs in the browser, so a technical user
-can reset the quota, bypass owner mode, or see which API is called. To protect a shared key or
-enforce real limits you need a server.
+**This is a convenience limit, not security.** It runs in the browser; the server's daily request cap
+(`DAILY_LIMIT`) is the real limit.
 
 ## Updating
 
