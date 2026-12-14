@@ -91,14 +91,14 @@ const I18N = {
 };
 
 Object.assign(I18N.ar, {
-  heroTitle: 'وش تبي نسوي؟', heroText: 'اكتب طلبك مثل أي محادثة. أسوي اللي تقوله بالضبط، وتعدل عليه وتنشره.',
+  heroTitle: 'وش تبي نسوي؟', heroText: 'سولف معي واسأل عن أي شي، أو قل لي وش أبني لك.',
   ideaLabel: 'رسالتك', ideaPh: 'اكتب رسالتك…', start: 'إرسال', send: 'إرسال', stop: 'إيقاف', newProject: 'محادثة جديدة', projects: 'محادثاتي',
   noProjects: 'ما عندك محادثات محفوظة.', renameTitle: 'الاسم الجديد', chatTab: 'المحادثة', appTab: 'التطبيق',
   examples: ['سو لي تطبيق مهام أربط فيه المهام ببعض', 'لعبة ذاكرة بالإيموجي', 'حاسبة أقسم فيها فاتورة المطعم'],
   thinking: 'nona تكتب…', built: 'جهزت التطبيق ✓ افتحه', retry: 'أعد المحاولة', emptyMsg: 'اكتب رسالتك أولاً.'
 });
 Object.assign(I18N.en, {
-  heroTitle: 'What shall we make?', heroText: 'Just chat. nona builds exactly what you ask, then you refine and publish it.',
+  heroTitle: 'What shall we make?', heroText: 'Chat with me about anything, or tell me what to build.',
   ideaLabel: 'Your message', ideaPh: 'Type a message…', start: 'Send', send: 'Send', stop: 'Stop', newProject: 'New chat', projects: 'My chats',
   noProjects: 'No saved chats yet.', renameTitle: 'New name', chatTab: 'Chat', appTab: 'App',
   examples: ['Make a to-do app where I can link tasks together', 'An emoji memory game', 'A restaurant bill splitter'],
@@ -123,7 +123,7 @@ const store = {
 
 const state = {
   lang: null, theme: null,
-  projects: [], currentId: null, view: 'chat', user: null,
+  projects: [], currentId: null, view: 'chat', user: null, profile: null,
   device: 'mobile',
   abort: null,
   installEvent: null,
@@ -420,11 +420,12 @@ Colors: black+gold = Luxury; black+neon = Neon cyberpunk; black alone = Dark pre
 Craft rules: define the palette as CSS variables; Arabic font such as IBM Plex Sans Arabic, Tajawal or Cairo from Google Fonts with a clear size scale; 8px spacing rhythm; touch targets at least 44px; readable contrast; inline SVG icons; short smooth transitions; hover, pressed and focus states; a designed empty state.
 The website names describe a general mood only: never copy a company's logo, name, artwork or page.`;
 
-const SYSTEM = `You are nona, a friendly AI assistant in a chat that can also build small web apps.
+const SYSTEM = `You are nona, a friendly general-purpose AI chat assistant. You can talk about anything, like any chatbot, and you can also build small web apps.
 
 How to behave:
 - Talk like a normal chat assistant. Reply in the language and dialect of the user's last message.
-- Greetings, questions, brainstorming, names, plans or advice: answer in text only. Do NOT write any code.
+- Most messages are ordinary conversation: chatting, jokes, questions about any subject, studying, translation, writing, ideas, plans or advice. Answer them fully and naturally, as a chatbot would, in text only. Do not steer the talk back to apps and do NOT write any app code.
+- An app built earlier in the conversation does not make later messages edit requests. Change it only when the latest message clearly asks for a change. A question about the app is answered in words.
 - Build or change an app only when the user asks for it. If the request is too vague to build the right thing, ask one short question instead of guessing.
 - Build exactly what the user described. Their words are the specification. Do not add pages, sections or features they did not ask for. Never turn an idea into a store, a marketing landing page, pricing plans, FAQ, testimonials or a contact form unless they explicitly ask for that.
 - "An app", "a tool" or "a game" means the working thing itself: the main screen is the product, and every button and input really works, with sensible empty states. Think through the core mechanic of the idea before writing code.
@@ -457,7 +458,7 @@ function buildContents(p) {
   while (recent.length && recent[0].role !== 'user') recent = recent.slice(1);
   return recent.map((m, i) => {
     let text = m.text || (m.built ? '(app updated)' : '');
-    if (i === recent.length - 1 && p.app) text += `\n\n---\nCurrent app code (change it only if I ask):\n\`\`\`html\n${p.app.html}\n\`\`\``;
+    if (i === recent.length - 1 && p.app) text = `[Background only, not a request: the code of the app built earlier in this chat.]\n\`\`\`html\n${p.app.html}\n\`\`\`\n\nMy message:\n${text}`;
     return { role: m.role === 'ai' ? 'model' : 'user', parts: [{ text }] };
   });
 }
@@ -674,10 +675,17 @@ function goHome() {
 /** Plain text with **bold**; everything is inserted as text nodes. */
 const rich = (text) => text.split(/\*\*([^*\n]+)\*\*/g).map((part, i) => (i % 2 ? h('strong', {}, part) : part));
 
+/** The signed-in person's name and picture, shown above their messages. */
+const profileOf = (u) => ({ name: u.username || u.firstName || (u.primaryEmailAddress ? u.primaryEmailAddress.emailAddress.split('@')[0] : ''), image: u.imageUrl || '' });
+
 function bubble(p, m) {
-  return h('div', { class: 'msg ' + m.role, dir: 'auto' },
+  const msg = h('div', { class: 'msg ' + m.role, dir: 'auto' },
     m.text ? h('div', {}, rich(m.text)) : null,
     m.built && p.app ? btn(t('built'), 'ghost', () => { state.view = 'app'; refresh(); }) : null);
+  if (m.role !== 'user' || !state.profile) return msg;
+  return h('div', { class: 'turn' },
+    h('div', { class: 'who' }, h('bdi', {}, state.profile.name), state.profile.image ? h('img', { src: state.profile.image, alt: '', width: '28', height: '28' }) : null),
+    msg);
 }
 
 function renderChat(p) {
@@ -923,6 +931,7 @@ async function startAccount() {
     await clerk.load({ localization: AUTH_TEXT, ...(window.__internal_ClerkUICtor ? { ui: { ClerkUI: window.__internal_ClerkUICtor } } : {}) });
     status.textContent = '';
     const enter = () => {
+      state.profile = profileOf(clerk.user);
       useAccount(clerk.user.id);
       $('userButton').hidden = false;
       clerk.mountUserButton($('userButton'));
@@ -935,6 +944,7 @@ async function startAccount() {
     clerk.addListener(({ user }) => {
       if (user && !state.user) { if (signingUp) clerk.unmountSignUp($('authBox')); else clerk.unmountSignIn($('authBox')); enter(); }
       else if (user === null && state.user) location.reload();
+      else if (user && JSON.stringify(profileOf(user)) !== JSON.stringify(state.profile)) { state.profile = profileOf(user); refresh(); }
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(300); });
   } catch (err) {
