@@ -38,7 +38,7 @@ export default {
     // Published apps are public: anyone with the link can open them.
     if (request.method === 'GET' && path.startsWith('/app/')) {
       const record = env.USAGE && (await env.USAGE.get('app:' + path.slice(5), 'json'));
-      return record ? reply(200, { html: record.html }) : reply(404, { error: 'not_found' });
+      return record ? reply(200, { html: record.html, icon: record.icon || null }) : reply(404, { error: 'not_found' });
     }
     if (env.ACCESS_CODE && !(await same(request.headers.get('x-nona-code') || '', env.ACCESS_CODE))) return reply(401, { error: 'code' });
 
@@ -135,11 +135,14 @@ async function publish(request, env, reply) {
   let input;
   try {
     const raw = await request.text();
-    if (raw.length > 500000) return reply(413, { error: 'too_big' });
+    if (raw.length > 700000) return reply(413, { error: 'too_big' });
     input = JSON.parse(raw);
   } catch { return reply(400, { error: 'bad_request' }); }
-  const { html, name, slug, token } = input;
+  const { html, name, slug, token, icon } = input;
   if (typeof html !== 'string' || !html || html.length > 300000) return reply(413, { error: 'too_big' });
+  // The home screen picture: a small PNG, JPEG or WebP picture as a data address.
+  const pic = typeof icon === 'string' ? icon : '';
+  if (pic && (pic.length > 150000 || !/^data:image\/(png|jpeg|webp);base64,/.test(pic))) return reply(400, { error: 'bad_icon' });
 
   const day = 'pub:' + new Date().toISOString().slice(0, 10);
   const count = Number(await env.USAGE.get(day)) || 0;
@@ -150,9 +153,10 @@ async function publish(request, env, reply) {
 
   let final = '';
   let secret = '';
+  let keep = '';
   if (typeof slug === 'string' && typeof token === 'string' && /^[a-z0-9-]{2,34}$/.test(slug)) {
     const old = await env.USAGE.get('app:' + slug, 'json');
-    if (old && old.token === token) { final = slug; secret = token; }
+    if (old && old.token === token) { final = slug; secret = token; keep = old.icon || ''; }
   }
   if (!final) {
     let base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
@@ -163,7 +167,7 @@ async function publish(request, env, reply) {
     }
     secret = crypto.randomUUID();
   }
-  await env.USAGE.put('app:' + final, JSON.stringify({ html, token: secret }));
+  await env.USAGE.put('app:' + final, JSON.stringify({ html, token: secret, icon: pic || keep }));
   await env.USAGE.put(day, String(count + 1), { expirationTtl: 172800 });
   return reply(200, { slug: final, token: secret });
 }

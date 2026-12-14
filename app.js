@@ -113,8 +113,8 @@ Object.assign(I18N.en, {
   thinking: 'nona is writing…', built: 'App is ready ✓ open it', retry: 'Try again', emptyMsg: 'Type a message first.'
 });
 
-Object.assign(I18N.ar, { footerConsent: 'بالتسجيل أنت توافق على', footerPolicy: 'سياسة الخصوصية', dayLabel: 'اليوم', monthLabel: 'هذا الشهر', inDays: '{n} يوم', monthGone: 'خلص حدك الشهري', monthTitle: 'خلصت طاقة الشهر', consentTitle: 'قبل ما تبدأ', consentAgree: 'أوافق على', consentPolicy: 'سياسة الخصوصية', consentGo: 'أكمل', noticeTitle: 'تنبيه', noticeText: 'لازم تعيد نشر تطبيقاتك. افتح كل تطبيق نشرته واضغط «نشر» مرة ثانية.', noticeOk: 'تمام', authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
-Object.assign(I18N.en, { footerConsent: 'By signing up, you agree to the', footerPolicy: 'Privacy Policy', dayLabel: 'Today', monthLabel: 'This month', inDays: '{n} days', monthGone: 'Monthly limit used up', monthTitle: "This month's energy is used up", consentTitle: 'Before you start', consentAgree: 'I agree to the', consentPolicy: 'Privacy Policy', consentGo: 'Continue', noticeTitle: 'Notice', noticeText: 'Please publish your apps again. Open each app you published and press Publish.', noticeOk: 'OK', authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
+Object.assign(I18N.ar, { pickIcon: 'غيّر أيقونة التطبيق', iconHint: 'تنشر الصورة كأيقونة على الجوال. على الجوال افتح الرابط ثم قائمة المتصفح واختر «إضافة للشاشة الرئيسية».', iconTooBig: 'الصورة كبيرة، جرّب صورة أصغر', iconFail: 'ما قدرت أقرأ الصورة', footerConsent: 'بالتسجيل أنت توافق على', footerPolicy: 'سياسة الخصوصية', dayLabel: 'اليوم', monthLabel: 'هذا الشهر', inDays: '{n} يوم', monthGone: 'خلص حدك الشهري', monthTitle: 'خلصت طاقة الشهر', consentTitle: 'قبل ما تبدأ', consentAgree: 'أوافق على', consentPolicy: 'سياسة الخصوصية', consentGo: 'أكمل', noticeTitle: 'تنبيه', noticeText: 'لازم تعيد نشر تطبيقاتك. افتح كل تطبيق نشرته واضغط «نشر» مرة ثانية.', noticeOk: 'تمام', authTitle: 'سجّل دخولك', authText: 'عشان مشاريعك تتزامن بين أجهزتك.', authLoading: 'لحظة…', authFail: 'تعذر الاتصال بخدمة تسجيل الدخول.', authRetry: 'حاول مرة ثانية', errLogin: 'انتهت الجلسة. حدّث الصفحة وسجّل دخولك.', engineSaver: 'سريع وموفّر', enginePro: 'أذكى', engineLocked: 'مقفل حالياً', publishing: 'جاري تجهيز الرابط…', codeLabel: 'رمز الدخول', codeNote: 'اطلبه من صاحب الموقع.', engineLabel: 'المحرك', needKeyServer: 'أدخل رمز الدخول أولاً.', errCode: 'رمز الدخول غير صحيح.', errNoKey: 'مفتاح هذا المحرك ما انضاف في السيرفر.', errDaily: 'خلص حد الطلبات لليوم.' });
+Object.assign(I18N.en, { pickIcon: 'Change app icon', iconHint: 'The picture becomes the home screen icon on your phone. On the phone, open the link, then the browser menu and choose "Add to Home screen".', iconTooBig: 'The picture is too big, try a smaller one', iconFail: "Couldn't read that picture", footerConsent: 'By signing up, you agree to the', footerPolicy: 'Privacy Policy', dayLabel: 'Today', monthLabel: 'This month', inDays: '{n} days', monthGone: 'Monthly limit used up', monthTitle: "This month's energy is used up", consentTitle: 'Before you start', consentAgree: 'I agree to the', consentPolicy: 'Privacy Policy', consentGo: 'Continue', noticeTitle: 'Notice', noticeText: 'Please publish your apps again. Open each app you published and press Publish.', noticeOk: 'OK', authTitle: 'Sign in', authText: 'So your projects sync across your devices.', authLoading: 'One moment…', authFail: "Couldn't reach the sign-in service.", authRetry: 'Try again', errLogin: 'Your session ended. Refresh and sign in again.', engineSaver: 'Fast and light', enginePro: 'Smarter', engineLocked: 'Locked for now', publishing: 'Preparing your link…', codeLabel: 'Access code', codeNote: 'Ask the site owner for it.', engineLabel: 'Engine', needKeyServer: 'Enter the access code first.', errCode: 'Wrong access code.', errNoKey: "This engine's key isn't set on the server.", errDaily: "Today's request limit is used up." });
 
 /* ============ Storage ============ */
 const store = {
@@ -623,10 +623,10 @@ async function makeLink(html, base) {
 }
 
 /** Uploads the app to the nona server and returns its short link once it really opens. */
-async function shortLink(p) {
+async function shortLink(p, pic) {
   const name = (p.app.html.match(/name=["']nona-slug["']\s+content=["']([^"']*)/i) || [])[1] || p.title;
   const out = await serverCall('/publish', store.get('code', ''), {
-    method: 'POST', body: JSON.stringify({ html: p.app.html, name, slug: p.pub && p.pub.slug, token: p.pub && p.pub.token })
+    method: 'POST', body: JSON.stringify({ html: p.app.html, name, slug: p.pub && p.pub.slug, token: p.pub && p.pub.token, icon: pic || undefined })
   });
   const apps = await appsReady;
   p.pub = { slug: out.slug, token: out.token, apps };
@@ -692,12 +692,30 @@ function bindNotice() {
   });
 }
 
-async function publishSite(p) {
+/** Makes a square 256 px picture for the home screen: PNG, or JPEG when the PNG is too big. */
+async function iconDataUrl(file) {
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = URL.createObjectURL(file);
+  });
+  const side = Math.min(img.naturalWidth, img.naturalHeight);
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+  let url = c.toDataURL('image/png');
+  if (url.length > 150000) url = c.toDataURL('image/jpeg', 0.9);
+  if (url.length > 150000) throw new Error('iconTooBig');
+  return url;
+}
+
+async function publishSite(p, pic) {
   if (state.publishing) return;
   state.publishing = true;
   try {
     toast(t('publishing'));
-    const url = usesServer() ? await shortLink(p) : await makeLink(p.app.html, CONFIG.siteUrl + 's.html');
+    const url = usesServer() ? await shortLink(p, pic) : await makeLink(p.app.html, CONFIG.siteUrl + 's.html');
     $('linkInput').value = url;
     $('visitLink').href = url;
     $('shareBtn').hidden = !navigator.share;
@@ -1272,6 +1290,13 @@ function bind() {
     $('keyInput').value = '';
     setKeyStatus(t('keyRemoved'), true);
     refresh();
+  });
+  $('iconInput').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    const p = current();
+    if (!file || !p) return;
+    try { await publishSite(p, await iconDataUrl(file)); } catch (err) { console.error(err); toast(t(err.message === 'iconTooBig' ? 'iconTooBig' : 'iconFail')); }
   });
   $('copyBtn').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('linkInput').value); }
