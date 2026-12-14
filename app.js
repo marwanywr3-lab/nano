@@ -6,6 +6,8 @@
 const CONFIG = {
   model: 'gemini-3.5-flash-lite',
   base: 'https://generativelanguage.googleapis.com/v1beta/models/',
+  // false = no daily limit (testing). Set back to true to restore it.
+  limitEnabled: false,
   dailyTokens: 50000,
   // Public address of this app. Published sites are links under it.
   publishUrl: 'https://nano.marwanbarbood.com/s.html',
@@ -179,7 +181,7 @@ async function sha256(text) {
 /* ============ API key & quota ============ */
 const getKey = () => store.get('apiKey', '');
 const getKeyId = () => store.get('keyId', 'none');
-const isOwner = () => store.get('owner', '') === CONFIG.ownerHash;
+const isOwner = () => !CONFIG.limitEnabled || store.get('owner', '') === CONFIG.ownerHash;
 
 async function saveKey(key) {
   store.set('keyId', (await sha256(key)).slice(0, 16));
@@ -690,7 +692,7 @@ function openSettings() {
   $('ownerInput').value = '';
   $('ownerStatus').textContent = isOwner() ? t('ownerOk') : '';
   $('ownerStatus').className = 'status ok';
-  $('lockBtn').hidden = !isOwner();
+  $('lockBtn').hidden = !CONFIG.limitEnabled || !isOwner();
   $('settingsModal').hidden = false;
 }
 
@@ -819,7 +821,7 @@ function bind() {
     const ok = await unlockOwner($('ownerInput').value);
     $('ownerStatus').textContent = t(ok ? 'ownerOk' : 'ownerBad');
     $('ownerStatus').className = 'status ' + (ok ? 'ok' : 'bad');
-    $('lockBtn').hidden = !isOwner();
+    $('lockBtn').hidden = !CONFIG.limitEnabled || !isOwner();
     if (ok) $('ownerInput').value = '';
   });
   $('lockBtn').addEventListener('click', () => {
