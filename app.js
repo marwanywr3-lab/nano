@@ -287,7 +287,11 @@ function statusToError(status, body) {
   if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(body))) return new EngineError('errKey');
   if (status === 404) return new EngineError('errModel');
   if (status === 429) return new EngineError('errRate');
-  return new EngineError('errServer');
+  let kind = '';
+  try { kind = String(JSON.parse(body).error.status || '').replace(/[^A-Z_]/g, ''); } catch { /* not JSON */ }
+  const err = new EngineError(status === 503 || status === 500 ? 'errRate' : 'errServer');
+  err.detail = `${status}${kind ? ' ' + kind : ''}`;
+  return err;
 }
 
 /** POST with exponential backoff (5s → 10s → 15s) on HTTP 429. */
@@ -304,12 +308,17 @@ async function postWithRetry(body, key, signal) {
     }
     if (res.ok) return res.json();
     const text = await res.text().catch(() => '');
-    if (res.status === 429 && attempt < CONFIG.retryDelays.length) {
+    if ([429, 500, 503, 504].includes(res.status) && attempt < CONFIG.retryDelays.length) {
       state.busyText = t('breath');
       if ($('busyText')) $('busyText').textContent = state.busyText;
       await sleep(CONFIG.retryDelays[attempt], signal);
       state.busyText = t('thinking');
       if ($('busyText')) $('busyText').textContent = state.busyText;
+      continue;
+    }
+    if (res.status === 400 && body.generationConfig.thinkingConfig && !/api.?key/i.test(text)) {
+      delete body.generationConfig.thinkingConfig;
+      attempt--;
       continue;
     }
     throw statusToError(res.status, text);
@@ -393,6 +402,7 @@ async function answer(p) {
   state.abort = new AbortController();
   state.busyId = p.id;
   state.busyText = t('thinking');
+  state.error = null;
   refresh();
   try {
     const text = await generate({ system: SYSTEM, contents: buildContents(p), signal: state.abort.signal });
@@ -407,7 +417,9 @@ async function answer(p) {
     if (err.name === 'AbortError') toast(t('cancelled'));
     else {
       if (!(err instanceof EngineError)) console.error(err);
-      toast(t(err instanceof EngineError ? err.code : 'errServer'));
+      const why = err instanceof EngineError ? t(err.code) + (err.detail ? ` (${err.detail})` : '') : `${t('errServer')} (${err.name})`;
+      state.error = { id: p.id, text: why };
+      toast(why);
     }
   } finally {
     state.abort = null;
@@ -539,6 +551,7 @@ function renderChat(p) {
   if (state.busyId === p.id) {
     nodes.push(h('div', { class: 'msg ai typing', role: 'status' }, h('span', { class: 'pulse-cloud', 'aria-hidden': 'true' }), h('span', { id: 'busyText' }, state.busyText)));
   } else if (last && last.role === 'user') {
+    if (state.error && state.error.id === p.id) nodes.push(h('div', { class: 'msg-retry status bad', dir: 'auto' }, state.error.text));
     nodes.push(h('div', { class: 'msg-retry' }, btn(t('retry'), 'ghost gen', () => answer(p))));
   }
   box.replaceChildren(...nodes);
