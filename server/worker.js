@@ -4,7 +4,7 @@
  * Secrets (Settings → Variables and Secrets, type "Secret"):
  *   GOOGLE_API_KEY   key for the Google engine
  *   CLAUDE_API_KEY   key for the Claude engine
- *   ACCESS_CODE      a long code you give your friends; without it nothing works
+ *   ACCESS_CODE      optional. If set, visitors must type it; if not, anyone on the site can use the keys
  * Optional: a KV namespace bound as USAGE, plus DAILY_LIMIT (requests per day, default 30).
  */
 const ORIGINS = ['https://nano.marwanbarbood.com'];
@@ -24,7 +24,7 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (!ORIGINS.includes(origin)) return reply(403, { error: 'origin' });
-    if (!env.ACCESS_CODE || !(await same(request.headers.get('x-nona-code') || '', env.ACCESS_CODE))) return reply(401, { error: 'code' });
+    if (env.ACCESS_CODE && !(await same(request.headers.get('x-nona-code') || '', env.ACCESS_CODE))) return reply(401, { error: 'code' });
 
     const path = new URL(request.url).pathname;
     if (request.method === 'GET' && path === '/status') return reply(200, { google: !!env.GOOGLE_API_KEY, claude: !!env.CLAUDE_API_KEY });

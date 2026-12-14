@@ -350,7 +350,7 @@ async function postToModel(model, body, key, signal, isLast) {
 
 /* ---------- nona server ---------- */
 const usesServer = () => !!CONFIG.serverUrl;
-const hasAccess = () => !!(usesServer() ? store.get('code', '') : getKey());
+const hasAccess = () => usesServer() || !!getKey();
 
 async function serverCall(path, code, options = {}) {
   let res;
@@ -358,6 +358,8 @@ async function serverCall(path, code, options = {}) {
   catch (err) { if (err.name === 'AbortError') throw err; throw new EngineError('errNet'); }
   const data = await res.json().catch(() => ({}));
   if (res.ok) return data;
+  // the code box only appears if the server asks for one
+  if (data.error === 'code') { store.set('needCode', true); $('codeBox').hidden = false; }
   const known = { code: 'errCode', no_key: 'errNoKey', daily_limit: 'errDaily' }[data.error];
   const error = new EngineError(known || (res.status === 429 || res.status === 503 ? 'errRate' : 'errServer'));
   if (!known) error.detail = `${res.status}${data.kind ? ' ' + String(data.kind).replace(/[^a-z_]/g, '') : ''}`;
@@ -750,6 +752,7 @@ function openSettings() {
   $('codeInput').value = store.get('code', '');
   $('engineSelect').value = store.get('engine', 'saver');
   $('serverStatus').textContent = '';
+  $('codeBox').hidden = !store.get('needCode', false);
   $('keyInput').type = 'password';
   $('keyToggle').textContent = t('show');
   setKeyStatus('');

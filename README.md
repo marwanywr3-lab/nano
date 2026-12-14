@@ -39,12 +39,12 @@ The compressed app lives inside the link itself, so nothing is uploaded or store
 `server/worker.js` is a Cloudflare Worker that keeps both engine keys out of the browser.
 
 1. Cloudflare → **Workers & Pages** → create a Worker, replace its code with `server/worker.js`, deploy.
-2. In the Worker, **Settings → Variables and Secrets**, add three secrets: `GOOGLE_API_KEY`, `CLAUDE_API_KEY`, `ACCESS_CODE`.
+2. In the Worker, **Settings → Variables and Secrets**, add the secrets `GOOGLE_API_KEY` and `CLAUDE_API_KEY`. Add `ACCESS_CODE` only if you want visitors to need a code.
 3. Optional daily cap: bind a KV namespace as `USAGE` and set `DAILY_LIMIT`.
 4. Put the Worker address in `CONFIG.serverUrl` in `app.js`.
 
 Engines: nona saver = Google models, nona pro = Claude Haiku 5.5, nona max = Claude Sonnet 5.5.
-Anyone holding the access code can spend your credit, so make it long and turn off auto-reload.
+Without `ACCESS_CODE`, anyone who finds the site can spend your credit: bind `USAGE` for the daily cap and turn off auto-reload.
 
 ## Install as an app
 
