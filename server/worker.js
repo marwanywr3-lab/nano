@@ -38,7 +38,7 @@ export default {
     // Published apps are public: anyone with the link can open them.
     if (request.method === 'GET' && path.startsWith('/app/')) {
       const record = env.USAGE && (await env.USAGE.get('app:' + path.slice(5), 'json'));
-      return record ? reply(200, { html: record.html, icon: record.icon || null }) : reply(404, { error: 'not_found' });
+      return record ? reply(200, { html: record.html, icon: record.icon || null, nobadge: !!record.nobadge }) : reply(404, { error: 'not_found' });
     }
     if (env.ACCESS_CODE && !(await same(request.headers.get('x-nona-code') || '', env.ACCESS_CODE))) return reply(401, { error: 'code' });
 
@@ -50,7 +50,7 @@ export default {
     const free = String(env.UNLIMITED_USERS || '').split(/[\s,]+/).includes(user);
     if (request.method === 'GET' && path === '/quota') return reply(200, { quota: { ...view(await quotaOf(env, user)), unlimited: free } });
     if (request.method === 'POST' && path === '/sync') return sync(request, env, user, reply);
-    if (request.method === 'POST' && path === '/publish') return publish(request, env, reply);
+    if (request.method === 'POST' && path === '/publish') return publish(request, env, reply, String(env.NO_BADGE_USERS || '').split(/[\s,]+/).includes(user));
     if (request.method !== 'POST' || path !== '/chat') return reply(404, { error: 'not_found' });
 
     let input;
@@ -130,7 +130,7 @@ function view(quota) {
 }
 
 /** Saves an app under a short name. Only the device that created a name (it holds the token) can update it. */
-async function publish(request, env, reply) {
+async function publish(request, env, reply, nobadge) {
   if (!env.USAGE) return reply(503, { error: 'no_storage' });
   let input;
   try {
@@ -167,7 +167,7 @@ async function publish(request, env, reply) {
     }
     secret = crypto.randomUUID();
   }
-  await env.USAGE.put('app:' + final, JSON.stringify({ html, token: secret, icon: pic || keep }));
+  await env.USAGE.put('app:' + final, JSON.stringify({ html, token: secret, icon: pic || keep, nobadge }));
   await env.USAGE.put(day, String(count + 1), { expirationTtl: 172800 });
   return reply(200, { slug: final, token: secret });
 }
