@@ -180,6 +180,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.1rem; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .has-app .split { grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr); }
 .work:not(.has-app) .app-pane { display: none; }
+.work.plan .picker.in-chat { display: none; }
+.plan-hint { align-self: center; text-align: center; max-width: 26rem; padding: 1rem; }
+.promptbox { margin-top: .6rem; display: grid; gap: .5rem; padding: .7rem; border-radius: 1rem; background: var(--soft); border: 1px solid var(--line); }
+.prompt-text { white-space: pre-wrap; font-size: .9rem; max-height: 14rem; overflow: auto; }
+.tag { display: inline-block; margin-inline-end: .4rem; padding: .05rem .45rem; border-radius: 999px; background: var(--soft); font-size: .72rem; font-weight: 700; }
 .work:not(.has-app) .split { max-width: 720px; margin-inline: auto; }
 .chat { display: flex; flex-direction: column; min-width: 0; height: min(72vh, 700px); height: min(72dvh, 700px); }
 .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; padding: .25rem; }
