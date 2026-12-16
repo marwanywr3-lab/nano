@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "my aorm",
-  "short_name": "my aorm",
-  "description": "my aorm — AI business & startup builder",
+  "name": "my aorm apps",
+  "short_name": "my aorm apps",
+  "description": "my aorm apps — AI business & startup builder",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

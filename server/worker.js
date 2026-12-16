@@ -7,8 +7,8 @@
  *   ACCESS_CODE      optional. If set, visitors must type it; if not, anyone on the site can use the keys
  * Optional: a KV namespace bound as USAGE, plus DAILY_LIMIT (requests per day, default 30).
  */
-const ORIGINS = ['https://my-aorm.marwanbarbood.com'];
-const APPS_ORIGIN = 'https://my-aorm-apps.marwanbarbood.com'; // shows published apps, and may do nothing else
+const ORIGINS = ['https://my-aorm-apps.marwanbarbood.com'];
+const APPS_ORIGIN = 'https://my-aorm-dev.marwanbarbood.com'; // shows published apps, and may do nothing else
 const ISSUER = 'https://open-goldfish-2410.clerk.accounts.dev'; // Clerk: who signs the session tokens
 const GOOGLE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const CLAUDE_MODELS = { pro: 'claude-haiku-5-5' }; // max is locked: add max: 'claude-sonnet-5-5' to open it

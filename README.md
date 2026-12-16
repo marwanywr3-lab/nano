@@ -1,4 +1,4 @@
-# my aorm
+# my aorm apps
 
 A friendly, 100% client-side AI chat that builds small web apps (PWA). No server, no build step.
 Chat, ask for an app, try it, refine it, publish it as a link.
@@ -26,7 +26,7 @@ under the same `username.github.io` address.
 
 ## Publishing a user's site
 
-**Publish** creates a link such as `https://my-aorm.marwanbarbood.com/s.html#…`.
+**Publish** creates a link such as `https://my-aorm-apps.marwanbarbood.com/s.html#…`.
 The compressed app lives inside the link itself, so nothing is uploaded or stored.
 
 - Links are long, are a snapshot, and cannot be revoked.
