@@ -74,7 +74,7 @@ const I18N = {
     noProjects: 'No saved projects yet.', renameTitle: 'New project name', deleteTitle: 'Delete “{n}” permanently?', deletePubTitle: 'Delete “{n}” permanently? Its published link will stop working.',
     tabs: ['Name', 'Identity', 'Plan', 'Website'],
     stageTitle: ['Naming & brand strategy', 'Visual identity', 'Lean business plan', 'Live website'],
-    stageText: ['Three names, a slogan, your audience and value proposition.', 'A sky-inspired palette, typography and a custom SVG logo.', 'Revenue model, pricing, MVP scope and a 7-day launch roadmap.', 'A full responsive page you can preview, tweak and download.'],
+    stageText: ['Three names, a slogan, your audience and value proposition.', 'A refined palette, typography and a custom SVG logo.', 'Revenue model, pricing, MVP scope and a 7-day launch roadmap.', 'A full responsive page you can preview, tweak and download.'],
     generate: 'Generate', regenerate: 'Regenerate', next: 'Next', needPrev: 'Finish the previous stage first.', goPrev: 'Go back to it',
     outdated: 'You changed the name after generating this stage. Regenerate to match.',
     pickName: 'Pick the name you like', slogan: 'Slogan', audience: 'Audience', value: 'Value proposition',
@@ -1057,27 +1057,39 @@ function useAccount(id) {
   syncNow().then(maybeNotice);
 }
 
-/* The sign-in page is Clerk's own form, styled as a flat page on a soft blue sky. */
+/* The sign-in page is Clerk's own form, styled as a flat page on the graphite background. */
 const plain = { background: 'transparent', boxShadow: 'none', border: '0' };
-const lightButton = { background: '#fff', border: '0', boxShadow: '0 2px 10px rgba(30, 60, 110, .08)', borderRadius: '12px', minHeight: '44px', color: '#111827' };
+const lightButton = { background: '#f1f2f4', border: '0', boxShadow: '0 4px 14px rgba(0, 0, 0, .35)', borderRadius: '12px', minHeight: '44px', color: '#15181d' };
 const AUTH_LOOK = {
-  variables: { colorPrimary: '#1d55b8', colorBackground: '#ffffff', colorForeground: '#16233a', colorMutedForeground: '#5b6b85', colorInput: '#f3f7fc', colorInputForeground: '#16233a', colorNeutral: '#16233a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", borderRadius: '12px' },
+  variables: { colorPrimary: '#e6e8ec', colorBackground: '#1b1e23', colorForeground: '#f1f2f4', colorMutedForeground: '#b7bcc5', colorInput: 'rgba(255, 255, 255, .10)', colorInputForeground: '#f1f2f4', colorNeutral: '#f1f2f4', colorText: '#f1f2f4', colorTextSecondary: '#b7bcc5', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", borderRadius: '12px' },
   elements: {
     rootBox: { width: '100%' },
     cardBox: { ...plain, width: '100%', maxWidth: '24rem' },
     card: { ...plain, padding: '4px 6px', gap: '1.5rem' },
     buttonArrowIcon: { display: 'none' },
     header: { textAlign: 'start', alignItems: 'flex-start' },
-    headerTitle: { fontSize: '1.6rem', fontWeight: '700', textAlign: 'start' },
+    headerTitle: { fontSize: '1.6rem', fontWeight: '700', textAlign: 'start', color: '#f1f2f4' },
+    dividerLine: { background: 'rgba(255, 255, 255, .22)' },
+    dividerText: { color: '#d3d7de' },
+    formFieldLabel: { color: '#e4e7ec' },
+    formFieldInputShowPasswordButton: { color: '#d3d7de' },
+    identityPreviewText: { color: '#f1f2f4' },
+    formResendCodeLink: { color: '#fff' },
+    otpCodeFieldInput: { color: '#f1f2f4' },
+    alternativeMethodsBlockButton: { color: '#f1f2f4', background: 'rgba(255, 255, 255, .10)', border: '0' },
     headerSubtitle: { display: 'none' },
     socialButtons: { gap: '1rem' },
     socialButtonsBlockButton: lightButton,
-    socialButtonsBlockButton__google: { background: '#1d2025', color: '#fff', boxShadow: '0 6px 18px rgba(20, 30, 50, .18)', '&:hover': { background: '#2b2f36', color: '#fff' }, '& span': { color: '#fff' } },
-    formFieldInput: { minHeight: '44px', background: '#f3f7fc', border: '0', boxShadow: 'none' },
-    formButtonPrimary: { ...lightButton, textTransform: 'none', '&:hover': { background: '#f7faff', color: '#111827' }, '&::after': { display: 'none' } },
+    socialButtonsBlockButton__google: { background: 'rgba(27, 30, 35, .86)', color: '#fff', boxShadow: '0 6px 18px rgba(0, 0, 0, .35)', '&:hover': { background: '#2b2f36', color: '#fff' }, '& span': { color: '#fff' } },
+    formFieldInput: { minHeight: '44px', background: 'rgba(255, 255, 255, .10)', color: '#f1f2f4', border: '0', boxShadow: 'none' },
+    formButtonPrimary: { ...lightButton, textTransform: 'none', '&:hover': { background: '#fff', color: '#15181d' }, '&::after': { display: 'none' } },
     footer: { ...plain, backgroundImage: 'none' },
     footerAction: { justifyContent: 'center' },
-    footerActionLink: { color: '#1d55b8', fontWeight: '700' }
+    footerActionLink: { color: '#ffffff', fontWeight: '700' },
+    footerActionText: { color: '#d3d7de' },
+    formFieldAction: { color: '#ffffff' },
+    formFieldErrorText: { color: '#ffb4b4' },
+    formFieldSuccessText: { color: '#b8f0cf' }
   }
 };
 const AUTH_TEXT = {
