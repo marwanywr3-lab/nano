@@ -1,4 +1,4 @@
-# nona · نونا ☁️
+# my aorm
 
 A friendly, 100% client-side AI chat that builds small web apps (PWA). No server, no build step.
 Chat, ask for an app, try it, refine it, publish it as a link.

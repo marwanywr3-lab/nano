@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "nona",
-  "short_name": "nona",
-  "description": "nona · نونا — AI business & startup builder",
+  "name": "my aorm",
+  "short_name": "my aorm",
+  "description": "my aorm — AI business & startup builder",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#3B96EA",
-  "theme_color": "#3B96EA",
+  "background_color": "#111317",
+  "theme_color": "#111317",
   "lang": "ar",
   "dir": "auto",
   "icons": [

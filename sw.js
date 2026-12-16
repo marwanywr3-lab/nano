@@ -1,5 +1,5 @@
 /* nona service worker: offline app shell. Bump VERSION on every release. */
-const VERSION = 'v34';
+const VERSION = 'v35';
 const SHELL = `nona-shell-${VERSION}`;
 const FONTS = 'nona-fonts';
 const FILES = [
