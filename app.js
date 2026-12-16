@@ -23,7 +23,7 @@ const CONFIG = {
   // Address of the nona server (server/worker.js). Set to '' to make each user paste their own key.
   serverUrl: 'https://nona-server.barboodmarwan.workers.dev',
   // Clerk publishable key (public by design). Signing in is required when it is set.
-  clerkKey: 'pk_test_b3Blbi1nb2xkZmlzaC0yNDEwLmNsZXJrLmFjY291bnRzLmRldiQ'
+  clerkKey: 'pk_live_Y2xlcmsubWFyd2FuYmFyYm9vZC5jb20k'
 };
 
 /* ============ Translations ============ */
