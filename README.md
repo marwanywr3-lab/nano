@@ -26,7 +26,7 @@ under the same `username.github.io` address.
 
 ## Publishing a user's site
 
-**Publish** creates a link such as `https://nano.marwanbarbood.com/s.html#…`.
+**Publish** creates a link such as `https://my-aorm.marwanbarbood.com/s.html#…`.
 The compressed app lives inside the link itself, so nothing is uploaded or stored.
 
 - Links are long, are a snapshot, and cannot be revoked.
