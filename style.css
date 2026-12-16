@@ -405,3 +405,7 @@ body { transition: padding .28s cubic-bezier(.22,1,.36,1); }
 .mic-btn { flex: none; }
 .mic-btn.rec { background: var(--accent); border-color: var(--accent); color: var(--on-accent); animation: beat 1.2s ease-in-out infinite; }
 @keyframes beat { 50% { box-shadow: 0 0 0 8px rgba(160, 166, 176, .35); } }
+
+.pill.swap { text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.pill.swap img { border-radius: 6px; }
+@media (max-width: 560px) { .pill.swap span { display: none; } .pill.swap { padding: .4rem; } }
